@@ -5,3 +5,5 @@ pytest-homeassistant-custom-component==0.13.375
 habluetooth==7.1.2
 bleak==3.0.2
 bluetooth-auto-recovery==1.6.4
+# The integration depends on frontend (it serves its dashboard card); version pinned by HA 2026.10.4.
+home-assistant-frontend==20260930.5

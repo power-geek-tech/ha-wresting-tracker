@@ -1,0 +1,123 @@
+// Tests of the dashboard card's pure logic: node --test tests/card
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+// The module defines a custom element at import; give it a minimal DOM.
+globalThis.HTMLElement = class {};
+globalThis.customElements = { get: () => undefined, define: () => {} };
+globalThis.window = {};
+// Node has a read-only global navigator (language "en-US"): fine as the fallback.
+console.info = () => {};
+
+const { collectShows, countdown, dayLabel, renderTile, timeLabel } = await import(
+  "../../custom_components/wrestling_events/www/wrestling-events-card.js"
+);
+
+const hass = (states = {}) => ({
+  states,
+  config: { time_zone: "America/New_York" },
+  locale: { language: "en", time_format: "12", time_zone: "server" },
+});
+const NOW = new Date("2026-12-20T17:00:00Z"); // noon in New York
+
+const show = (extra = {}) => ({
+  id: "1", promotion: "wwe", promotion_name: "WWE", name: "RAW #1753", kind: "weekly",
+  start: null, date: "2026-12-21", time_confirmed: false, live_estimated: false,
+  venue: "Capital One Arena", city: "Washington", country: "United States",
+  image: null, image_medium: null, thumb: null, promotion_logo: null,
+  url: "https://www.thesportsdb.com/event/1", postponed: false,
+  card_hidden_spoiler: false, matches: [], notes: [], ...extra,
+});
+
+const sensor = (id, scope, shows) => ({
+  entity_id: id, state: String(shows.length),
+  attributes: { wrestling_events_schema: 1, role: "upcoming_shows", scope, shows },
+});
+
+test("day labels in the HA time zone", () => {
+  assert.equal(dayLabel(show({ date: "2026-12-20" }), hass(), NOW), "Today");
+  assert.equal(dayLabel(show({ date: "2026-12-21" }), hass(), NOW), "Tomorrow");
+  assert.equal(dayLabel(show({ date: "2026-12-23" }), hass(), NOW), "Wednesday");
+  assert.equal(dayLabel(show({ date: "2027-01-31" }), hass(), NOW), "Sun, Jan 31");
+});
+
+test("time label follows the HA zone and 12/24 h setting, null when untimed", () => {
+  const timed = show({ start: "2026-12-24T01:00:00+00:00", date: "2026-12-23" });
+  assert.match(timeLabel(timed, hass()), /^08:00\sPM$/);
+  const h24 = { ...hass(), locale: { language: "en-GB", time_format: "24", time_zone: "server" } };
+  assert.equal(timeLabel(timed, h24), "20:00");
+  assert.equal(timeLabel(show(), hass()), null);
+});
+
+test("countdowns", () => {
+  const at = (iso, date) => show({ start: iso, date });
+  assert.equal(countdown(at("2026-12-20T17:35:00Z", "2026-12-20"), hass(), NOW), "Bell in 35 min");
+  assert.equal(countdown(at("2026-12-21T01:00:00Z", "2026-12-20"), hass(), NOW), "Bell in 8 hours");
+  assert.equal(countdown(at("2026-12-22T01:00:00Z", "2026-12-21"), hass(), NOW), "Bell tomorrow");
+  assert.equal(countdown(at("2026-12-24T01:00:00Z", "2026-12-23"), hass(), NOW), "Bell in 3 days");
+  assert.equal(countdown(show({ live_estimated: true }), hass(), NOW), "On now");
+  assert.equal(countdown(show({ date: "2026-12-21" }), hass(), NOW), "Bell time not announced yet");
+  assert.equal(countdown(show({ date: "2026-12-29" }), hass(), NOW), "In 9 days · time TBA");
+});
+
+test("finds sensors by attributes, prefers the combined one, filters, dedups, sorts", () => {
+  const a = show({ id: "a", date: "2026-12-22", name: "NXT #869" });
+  const b = show({ id: "b", date: "2026-12-21" });
+  const c = show({ id: "c", promotion: "aew", promotion_name: "AEW", date: "2026-12-23" });
+  const states = {
+    "sensor.whatever_renamed": sensor("sensor.whatever_renamed", "all", [a, b, c]),
+    "sensor.wrestling_wwe_upcoming_shows": sensor("sensor.wrestling_wwe_upcoming_shows", "wwe", [b, a]),
+    "sensor.unrelated": { entity_id: "sensor.unrelated", state: "1", attributes: { role: "upcoming_shows" } },
+  };
+  const all = collectShows(hass(states), { max_shows: 10 });
+  assert.deepEqual(all.shows.map((s) => s.id), ["b", "a", "c"]);
+  assert.deepEqual(collectShows(hass(states), { promotions: ["aew"] }).shows.map((s) => s.id), ["c"]);
+  const one = collectShows(hass(states), { entity: "sensor.wrestling_wwe_upcoming_shows", max_shows: 1 });
+  assert.deepEqual(one.shows.map((s) => s.id), ["b"]);
+  assert.equal(collectShows(hass({}), {}).sources.length, 0);
+});
+
+test("text is escaped and only TheSportsDB https images are used", () => {
+  const html = renderTile(
+    show({
+      name: '<img src=x onerror="alert(1)">',
+      promotion_logo: "javascript:alert(1)",
+      image: "https://evil.example/x.jpg",
+      matches: [{ title: "<b>Title</b>", participants: ["A<script>", "B"], text: "A vs B" }],
+    }),
+    hass(), { max_matches: 3 }, NOW,
+  );
+  assert.ok(!html.includes("<img src=x"));
+  assert.ok(!html.includes("<script>"));
+  assert.ok(!html.includes("javascript:"));
+  assert.ok(!html.includes("evil.example"));
+  assert.ok(html.includes("&lt;b&gt;Title&lt;/b&gt;"));
+});
+
+test("matches, notes, hidden spoilers, empty card", () => {
+  const matches = [1, 2, 3, 4].map((i) => ({ title: `M${i}`, participants: [`A${i}`, `B${i}`], text: "" }));
+  const html = renderTile(show({ matches }), hass(), { max_matches: 2 }, NOW);
+  assert.ok(html.includes("A1") && html.includes("A2") && !html.includes("A3"));
+  assert.ok(html.includes("+2 more matches"));
+  const hidden = renderTile(show({ card_hidden_spoiler: true, matches }), hass(), {}, NOW);
+  assert.ok(hidden.includes("Card hidden") && !hidden.includes("A1"));
+  assert.ok(renderTile(show(), hass(), {}, NOW).includes("Card not announced yet"));
+  assert.ok(renderTile(show({ notes: ["Promo text"] }), hass(), {}, NOW).includes("Promo text"));
+  assert.ok(!renderTile(show({ matches }), hass(), { show_matches: false }, NOW).includes("A1"));
+});
+
+test("the card never reads result fields", () => {
+  const html = renderTile(
+    show({ result: "X defeats Y", video: "https://youtube.com/x", status: "FT" }),
+    hass(), {}, NOW,
+  );
+  assert.ok(!html.includes("defeats") && !html.includes("youtube"));
+});
+
+test("special events get the gold chip; tap opens only TheSportsDB pages", () => {
+  const html = renderTile(show({ kind: "special", name: "Royal Rumble" }), hass(), { tap_action: "source" }, NOW);
+  assert.ok(html.includes('chip special">Major event'));
+  assert.ok(html.includes('data-url="https://www.thesportsdb.com/event/1"'));
+  const bad = renderTile(show({ url: "https://evil.example" }), hass(), { tap_action: "source" }, NOW);
+  assert.ok(!bad.includes("data-url"));
+});

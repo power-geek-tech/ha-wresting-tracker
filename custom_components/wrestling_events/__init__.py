@@ -15,6 +15,7 @@ from homeassistant.helpers.typing import ConfigType
 from .api import SportsDbClient
 from .const import CONF_API_KEY, CONF_REQUEST_INTERVAL, DOMAIN
 from .coordinator import WrestlingConfigEntry, WrestlingEventsCoordinator
+from .frontend import async_add_card, async_register_static, async_remove_card
 from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.SENSOR]
@@ -23,8 +24,9 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the actions once."""
+    """Register the actions and serve the dashboard card, once."""
     async_setup_services(hass)
+    await async_register_static(hass)
     return True
 
 
@@ -45,6 +47,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: WrestlingConfigEntry) ->
     _remove_unfollowed_devices(hass, entry, coordinator.promotions)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    async_add_card(hass)
     entry.async_create_background_task(
         hass, coordinator.async_scan_forever(), f"{DOMAIN} scan {entry.entry_id}"
     )
@@ -56,6 +59,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: WrestlingConfigEntry) -
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         await entry.runtime_data.async_flush()
+        # Single config entry: unloading it means no entry is left.
+        async_remove_card(hass)
     return unloaded
 
 

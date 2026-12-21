@@ -48,6 +48,44 @@ Actions:
 Show attributes, the full payload and how a dashboard can find these entities without
 hard-coded IDs are documented in [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md).
 
+## Dashboard card
+
+The integration comes with a dashboard card. Installing the integration installs the card, so
+there is no separate download or dashboard resource to add.
+
+![The Wrestling Events card: four shows with promotion logos, day and bell time, countdown, venue and announced matches](docs/assets/card.webp)
+
+*Real data from 2026-12-20. Upcoming WWE TV episodes had no start time or artwork on TheSportsDB yet.*
+
+Add it from the dashboard editor (**Add card → Wrestling Events**), or in YAML:
+
+```yaml
+type: custom:wrestling-events-card
+title: Wrestling
+max_shows: 4          # tiles to show (default 4)
+max_matches: 3        # matches per tile (default 3)
+show_matches: true
+promotions: [wwe]     # optional: only these promotions
+kinds: [special]      # optional: weekly, tour, special
+tap_action: source    # optional: tapping a show opens it on TheSportsDB (default: nothing)
+entity: sensor.wrestling_wwe_upcoming_shows   # optional, see below
+```
+
+Each tile shows the promotion logo, the day and bell time in your Home Assistant time zone (or
+"TIME TBA"), a countdown ("Bell in 2 days"), the venue and city, and the announced matches. When
+there are no matches it shows the announcement text instead. Event artwork, when TheSportsDB has
+some, shows as a faded background and a thumbnail. Major events get a gold tag.
+
+- The card finds the integration's sensors by their attributes, so renamed entities still work.
+  By default it uses the combined `upcoming_shows` sensor. `entity` picks another one.
+- It lists at most as many shows as the sensor holds. That is 10 by default; raise
+  **Shows listed** in the integration options for more.
+- **It never shows results.** It reads only the spoiler-safe fields, even when results are turned
+  on, and cards that look like results stay hidden.
+- It works in sections dashboards (full width) and masonry ones, and on phones.
+- After updating the integration, refresh the browser (or clear the app's frontend cache) to get
+  the new card version.
+
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
@@ -281,6 +319,7 @@ the status and cached shows, never the API key and never results.
 ```bash
 python3.14 -m venv .venv && .venv/bin/pip install -r requirements_test.txt ruff
 .venv/bin/pytest tests -q          # never touches the network (recorded real answers)
+node --test tests/card/card.test.mjs   # the dashboard card's logic
 ruff check custom_components tests && ruff format --check custom_components tests
 ```
 

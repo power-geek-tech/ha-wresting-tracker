@@ -295,3 +295,22 @@ async def test_remove_entry_deletes_cache(
     assert await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert key not in hass_storage
+
+
+async def test_card_is_served_and_loaded(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_client
+) -> None:
+    """The dashboard card ships with the integration and is added to every page."""
+    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+
+    urls = list(hass.data[DATA_EXTRA_MODULE_URL].urls)
+    card = [u for u in urls if "wrestling-events-card.js" in u]
+    assert card == ["/wrestling_events_static/wrestling-events-card.js?v=0.2.0"]
+    client = await hass_client()
+    response = await client.get(card[0])
+    assert response.status == 200
+    body = await response.text()
+    assert 'customElements.define("wrestling-events-card"' in body
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert not [u for u in hass.data[DATA_EXTRA_MODULE_URL].urls if "wrestling" in u]
