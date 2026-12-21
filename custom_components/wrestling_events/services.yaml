@@ -1,0 +1,52 @@
+get_shows:
+  fields:
+    promotions:
+      selector:
+        select:
+          multiple: true
+          options:
+            - wwe
+            - aew
+            - tna
+            - njpw
+            - roh
+            - aaa
+            - cmll
+            - stardom
+            - ajpw
+            - ddt
+            - dragon_gate
+            - gcw
+            - revpro
+            - mlp
+    kinds:
+      selector:
+        select:
+          multiple: true
+          translation_key: kinds
+          options:
+            - weekly
+            - tour
+            - special
+    days:
+      selector:
+        number:
+          min: 0
+          max: 366
+          unit_of_measurement: days
+    limit:
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 200
+    include_card:
+      default: true
+      selector:
+        boolean:
+refresh:
+  fields:
+    all_days:
+      default: false
+      selector:
+        boolean:

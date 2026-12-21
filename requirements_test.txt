@@ -1,0 +1,7 @@
+# Pinned to the Home Assistant release the tests ran against (2026.10.4).
+pytest-homeassistant-custom-component==0.13.375
+# pytest-homeassistant-custom-component 0.13.375 patches habluetooth.util.recover_adapter,
+# which newer habluetooth releases removed; these are the versions HA 2026.10.4 pins.
+habluetooth==7.1.2
+bleak==3.0.2
+bluetooth-auto-recovery==1.6.4

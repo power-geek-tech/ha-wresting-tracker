@@ -1,0 +1,25 @@
+{
+  "entity": {
+    "calendar": {
+      "shows": { "default": "mdi:calendar-star" }
+    },
+    "sensor": {
+      "next_show": { "default": "mdi:kabaddi" },
+      "next_show_start": { "default": "mdi:clock-start" },
+      "upcoming_shows": { "default": "mdi:format-list-bulleted" },
+      "status": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "loading": "mdi:cloud-download-outline",
+          "rate_limited": "mdi:timer-sand",
+          "error": "mdi:cloud-alert-outline",
+          "invalid_key": "mdi:key-alert-outline"
+        }
+      }
+    }
+  },
+  "services": {
+    "get_shows": { "service": "mdi:calendar-search" },
+    "refresh": { "service": "mdi:refresh" }
+  }
+}

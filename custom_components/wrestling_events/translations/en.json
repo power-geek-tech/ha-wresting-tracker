@@ -1,0 +1,142 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wrestling Events",
+        "description": "Follow professional wrestling shows from TheSportsDB, a community-maintained sports database. Without a key, the shared free key is used: it is slow (one request every 7 seconds) and reads at most 30 days ahead.",
+        "data": {
+          "promotions": "Promotions",
+          "kinds": "Kinds of shows",
+          "horizon_days": "Days ahead",
+          "api_key": "TheSportsDB premium API key (optional)"
+        },
+        "data_description": {
+          "promotions": "One calendar and a set of sensors per promotion.",
+          "kinds": "Weekly TV (Raw, SmackDown, NXT, Dynamite…), tour shows (\"Day 1\", \"Day 2\"…) and major events (premium live events, pay-per-views, specials). The kind is guessed from the show name.",
+          "horizon_days": "60 and 90 days need a premium key.",
+          "api_key": "Leave empty to use the free key. A key from a TheSportsDB subscription allows faster reading and up to 90 days ahead."
+        }
+      },
+      "reauth_confirm": {
+        "title": "TheSportsDB API key refused",
+        "description": "TheSportsDB refused the premium API key. Enter a valid key, or leave the field empty to use the free key.",
+        "data": { "api_key": "TheSportsDB premium API key" }
+      },
+      "reconfigure": {
+        "title": "Change the API key",
+        "description": "Enter a TheSportsDB premium API key, or leave the field empty to use the free key.",
+        "data": { "api_key": "TheSportsDB premium API key" }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach TheSportsDB. Check the internet connection and try again.",
+      "invalid_auth": "TheSportsDB refused this API key.",
+      "rate_limited": "TheSportsDB asked to slow down (the free key is shared by everybody). Wait a few minutes and try again.",
+      "no_promotions": "Select at least one promotion.",
+      "no_kinds": "Select at least one kind of show.",
+      "horizon_needs_premium": "More than 30 days ahead needs a premium API key."
+    },
+    "abort": {
+      "already_configured": "Wrestling Events is already set up. Use its options to change the promotions.",
+      "single_instance_allowed": "Wrestling Events is already set up. Use its options to change the promotions.",
+      "reauth_successful": "The API key was updated.",
+      "reconfigure_successful": "The API key was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Wrestling Events options",
+        "data": {
+          "promotions": "Promotions",
+          "kinds": "Kinds of shows",
+          "horizon_days": "Days ahead",
+          "show_results": "Show results (spoilers)",
+          "hidden_series": "Hide these series",
+          "near_refresh_hours": "Refresh the next days every",
+          "far_refresh_hours": "Refresh later days every",
+          "request_interval": "Seconds between two requests",
+          "max_listed": "Shows listed in the upcoming shows sensors"
+        },
+        "data_description": {
+          "show_results": "Off by default. TheSportsDB fills in results of taped shows before they air, so turning this on can spoil shows that have not aired yet. When off, results are never stored, and a card that seems to contain results is hidden.",
+          "hidden_series": "Names of weekly series to leave out, as TheSportsDB writes them before the number, for example \"Main Event\" or \"EVOLVE\".",
+          "near_refresh_hours": "Yesterday to the day after tomorrow, where times and cards change most.",
+          "far_refresh_hours": "The rest of the window.",
+          "request_interval": "At least 7 s with the free key (TheSportsDB blocks faster bursts), 1 s with a premium key."
+        }
+      }
+    },
+    "error": {
+      "no_promotions": "Select at least one promotion.",
+      "no_kinds": "Select at least one kind of show.",
+      "horizon_needs_premium": "More than 30 days ahead needs a premium API key."
+    }
+  },
+  "selector": {
+    "kinds": {
+      "options": {
+        "weekly": "Weekly TV shows",
+        "tour": "Tour shows",
+        "special": "Major events and specials"
+      }
+    },
+    "horizon": {
+      "options": {
+        "7": "7 days",
+        "14": "14 days",
+        "21": "21 days",
+        "30": "30 days",
+        "60": "60 days (premium key)",
+        "90": "90 days (premium key)"
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "shows": { "name": "Shows" }
+    },
+    "sensor": {
+      "next_show": { "name": "Next show" },
+      "next_show_start": { "name": "Next show start" },
+      "upcoming_shows": {
+        "name": "Upcoming shows",
+        "unit_of_measurement": "shows"
+      },
+      "status": {
+        "name": "Data status",
+        "state": {
+          "loading": "Loading",
+          "ok": "OK",
+          "rate_limited": "Rate limited",
+          "error": "Error",
+          "invalid_key": "Invalid API key"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": { "message": "Wrestling Events is not set up or not loaded." },
+    "not_followed": { "message": "These promotions are not followed: {promotions}. Add them in the integration options." }
+  },
+  "services": {
+    "get_shows": {
+      "name": "Get shows",
+      "description": "Returns the upcoming shows kept by the integration (no request to TheSportsDB). Results are only included when they are turned on in the options.",
+      "fields": {
+        "promotions": { "name": "Promotions", "description": "Followed promotions to include. Empty: all followed promotions." },
+        "kinds": { "name": "Kinds", "description": "Kinds of shows to include. Empty: the kinds selected in the options." },
+        "days": { "name": "Days", "description": "Only shows within this many days. Empty: the whole window." },
+        "limit": { "name": "Limit", "description": "The most shows to return." },
+        "include_card": { "name": "Include card", "description": "Include the card text and the parsed matches." }
+      }
+    },
+    "refresh": {
+      "name": "Refresh",
+      "description": "Reads the next days again from TheSportsDB, still one request at a time and within its rate limits.",
+      "fields": {
+        "all_days": { "name": "All days", "description": "Read the whole window again, not only the next days. With the free key this takes several minutes per promotion." }
+      }
+    }
+  }
+}

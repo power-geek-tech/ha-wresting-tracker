@@ -1,0 +1,40 @@
+Wrestling Events for Home Assistant
+Copyright 2026 Anthony Checchia
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes work adapted from gladys-wrestling-events
+(https://github.com/William-De71/gladys-wrestling-events),
+Copyright 2026 William Deren, licensed under the Apache License, Version 2.0.
+The following parts were adapted, ported from JavaScript to Python and
+modified: the list of promotions and their TheSportsDB league ids; the rules
+that detect an unknown start time and guess the kind of a show from its name;
+the estimated show durations; and the day-by-day reading strategy of
+TheSportsDB (request spacing, rate-limit pause, near/far refresh ages).
+Files containing adapted work say so in their header:
+custom_components/wrestling_events/promotions.py, models.py, api.py and
+coordinator.py.
+
+The NOTICE file of gladys-wrestling-events reads, in part:
+
+  The program of the shows (names, dates, venues, cards, links) comes from
+  TheSportsDB (https://www.thesportsdb.com), an open, crowd-sourced sports
+  database, through its public API (v1).
+
+  WWE, AEW, NJPW, TNA, AAA, ROH, CMLL, Stardom, AJPW, DDT, Dragon Gate, GCW,
+  RevPro and MLP are trademarks of their owners. This community integration is
+  not affiliated with, endorsed or sponsored by TheSportsDB, Cagematch or any of
+  these promotions.
+
+Data: show data is read at runtime from TheSportsDB (https://www.thesportsdb.com),
+a community-maintained database, and is not part of this repository except for
+the files under tests/fixtures, which are copies of TheSportsDB API answers
+recorded on 2026-12-20, kept only to test their parsing.
+
+The integration icon (custom_components/wrestling_events/brand/) is original
+artwork drawn for this project.
+
+WWE, Raw, SmackDown, NXT, AEW, TNA, NJPW, ROH and the other promotion and show
+names are trademarks of their owners. This integration is not affiliated with,
+endorsed or sponsored by TheSportsDB, Home Assistant, the Open Home Foundation,
+or any wrestling promotion.
