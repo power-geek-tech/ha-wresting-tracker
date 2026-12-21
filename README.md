@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/icon.svg" width="128" alt="Wrestling Events icon: a gold championship belt">
+</p>
+
 # Wrestling Events for Home Assistant
 
 A Home Assistant custom integration that tracks **upcoming professional wrestling shows**: WWE
@@ -292,4 +296,6 @@ CI runs the tests, the [HACS action](https://github.com/hacs/action) and
   strategy come from there, ported to Python.
 - Data: [TheSportsDB](https://www.thesportsdb.com), community-maintained. Consider
   [supporting it](https://www.thesportsdb.com/pricing).
+- Icon: an original championship-belt design made for this project (source:
+  [docs/assets/icon.svg](docs/assets/icon.svg)). It is not any promotion's title belt.
 - WWE, AEW, TNA, NJPW, ROH and all show names are trademarks of their owners.

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#fff1b0"/>
+      <stop offset="0.28" stop-color="#f2c94c"/>
+      <stop offset="0.62" stop-color="#c9921f"/>
+      <stop offset="1" stop-color="#8a5a10"/>
+    </linearGradient>
+    <linearGradient id="goldRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b07a16"/>
+      <stop offset="1" stop-color="#5e3b06"/>
+    </linearGradient>
+    <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3a44"/>
+      <stop offset="0.5" stop-color="#1c1c22"/>
+      <stop offset="1" stop-color="#0e0e12"/>
+    </linearGradient>
+    <radialGradient id="enamel" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#ff5a5f"/>
+      <stop offset="0.55" stop-color="#d11a2a"/>
+      <stop offset="1" stop-color="#7d0a15"/>
+    </radialGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffe7a3"/>
+    </linearGradient>
+  </defs>
+
+  <!-- strap -->
+  <rect x="0" y="168" width="512" height="176" rx="30" fill="url(#leather)"/>
+  <rect x="8" y="182" width="496" height="148" rx="22" fill="none" stroke="#d4a537" stroke-width="5" stroke-dasharray="14 10" opacity="0.9"/>
+
+  <!-- side plates -->
+  <g>
+    <ellipse cx="60" cy="256" rx="44" ry="66" fill="url(#goldRim)"/>
+    <ellipse cx="60" cy="256" rx="36" ry="57" fill="url(#gold)"/>
+    <circle cx="60" cy="256" r="17" fill="url(#enamel)" stroke="#7a4d0b" stroke-width="4"/>
+  </g>
+  <g>
+    <ellipse cx="452" cy="256" rx="44" ry="66" fill="url(#goldRim)"/>
+    <ellipse cx="452" cy="256" rx="36" ry="57" fill="url(#gold)"/>
+    <circle cx="452" cy="256" r="17" fill="url(#enamel)" stroke="#7a4d0b" stroke-width="4"/>
+  </g>
+
+  <!-- main plate: outer rim, gold face, inner engraved line -->
+  <path d="M256 0 L360 40 Q404 58 404 104 L404 408 Q404 454 360 472 L256 512 L152 472 Q108 454 108 408 L108 104 Q108 58 152 40 Z" fill="url(#goldRim)"/>
+  <path d="M256 14 L354 52 Q392 68 392 108 L392 404 Q392 444 354 460 L256 498 L158 460 Q120 444 120 404 L120 108 Q120 68 158 52 Z" fill="url(#gold)"/>
+  <path d="M256 44 L340 76 Q366 88 366 116 L366 396 Q366 424 340 436 L256 468 L172 436 Q146 424 146 396 L146 116 Q146 88 172 76 Z" fill="none" stroke="#8a5a10" stroke-width="5" opacity="0.75"/>
+
+  <g fill="#7a4d0b">
+    <circle cx="256" cy="70" r="7"/><circle cx="256" cy="442" r="7"/>
+  </g>
+  <g fill="#fff1b0" opacity="0.8">
+    <circle cx="254" cy="68" r="2.5"/><circle cx="254" cy="440" r="2.5"/>
+  </g>
+  <!-- enamel medallion -->
+  <circle cx="256" cy="256" r="104" fill="#6b4307"/>
+  <circle cx="256" cy="256" r="96" fill="url(#gold)"/>
+  <circle cx="256" cy="256" r="80" fill="url(#enamel)"/>
+  <!-- star -->
+  <path d="M256 186 L273.6 231.8 L322.6 234.4 L284.5 265.3 L297.1 312.6 L256 286 L214.9 312.6 L227.5 265.3 L189.4 234.4 L238.4 231.8 Z" fill="url(#star)" stroke="#8a5a10" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- sheen -->
+  <path d="M158 52 L256 14 L300 31 Q200 70 140 170 L120 200 L120 108 Q120 68 158 52 Z" fill="#ffffff" opacity="0.18"/>
+</svg>

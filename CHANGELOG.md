@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-21)
+
+- New icon: an original gold championship belt, with transparent background, trimmed to the edges as Home Assistant's brand guidelines ask. No code changes.
+
 ## 0.1.0 (2026-12-21)
 
 First version.

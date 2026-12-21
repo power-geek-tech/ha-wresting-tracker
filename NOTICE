@@ -31,8 +31,10 @@ a community-maintained database, and is not part of this repository except for
 the files under tests/fixtures, which are copies of TheSportsDB API answers
 recorded on 2026-12-20, kept only to test their parsing.
 
-The integration icon (custom_components/wrestling_events/brand/) is original
-artwork drawn for this project.
+The integration icon (custom_components/wrestling_events/brand/) and the images
+in docs/assets/ are original artwork made for this project (a generic
+championship belt, not the design of any promotion's title); their SVG sources
+are docs/assets/icon.svg and docs/assets/social-preview.svg.
 
 WWE, Raw, SmackDown, NXT, AEW, TNA, NJPW, ROH and the other promotion and show
 names are trademarks of their owners. This integration is not affiliated with,
