@@ -121,3 +121,31 @@ test("special events get the gold chip; tap opens only TheSportsDB pages", () =>
   const bad = renderTile(show({ url: "https://evil.example" }), hass(), { tap_action: "source" }, NOW);
   assert.ok(!bad.includes("data-url"));
 });
+
+test("show logo on the tile, promotion badge beside its name; fallback to the promotion", () => {
+  const badge = "https://r2.thesportsdb.com/images/media/league/badge/ywtxyv1453504109.png";
+  const raw = "https://commons.wikimedia.org/wiki/Special:FilePath/WWE_RAW_Logo_2025.svg?width=330";
+  const html = renderTile(show({ series: "RAW", promotion_logo: badge, show_logo: raw }), hass(), {}, NOW);
+  assert.ok(html.includes(`class="logo show" src="${raw}" alt="RAW"`));
+  assert.ok(html.includes(`class="badge" src="${badge}"`));
+  assert.ok(html.includes('class="top wide"'));
+
+  // No show logo: the promotion's logo, no extra badge.
+  const plain = renderTile(show({ promotion_logo: badge, show_logo: null }), hass(), {}, NOW);
+  assert.ok(plain.includes(`class="logo" src="${badge}"`));
+  assert.ok(!plain.includes('class="badge"'));
+
+  // Turned off in the card options.
+  const off = renderTile(show({ promotion_logo: badge, show_logo: raw }), hass(), { show_logos: false }, NOW);
+  assert.ok(!off.includes(raw));
+
+  // Only Commons FilePath URLs.
+  for (const bad of [
+    "https://evil.example/Special:FilePath/x.svg?width=330",
+    "https://commons.wikimedia.org/wiki/Special:FilePath/x.svg?width=330&x=\"onerror=",
+    "http://commons.wikimedia.org/wiki/Special:FilePath/x.svg?width=330",
+  ]) {
+    const out = renderTile(show({ promotion_logo: badge, show_logo: bad }), hass(), {}, NOW);
+    assert.ok(!out.includes("Special:FilePath"), bad);
+  }
+});

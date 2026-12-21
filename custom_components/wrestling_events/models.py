@@ -30,11 +30,14 @@ from typing import Any
 
 from .const import DURATION_HOURS, KIND_SPECIAL, KIND_TOUR, KIND_WEEKLY
 from .promotions import promotion_by_key, promotion_by_league
+from .show_logos import logo_for
 
 MAX_TEXT = 4000
 MAX_NAME = 200
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# Invisible characters TheSportsDB sometimes has in names ("TNA\u200b Thursday Night iMPACT").
+_INVISIBLE_RE = re.compile("[\u200b-\u200f\u2060\ufeff\u00ad]")
 _MIDNIGHT_RE = re.compile(r"^00:00(:00)?$")
 _IMAGE_RE = re.compile(
     r"^https://(r2|www)\.thesportsdb\.com/images/media/[a-z0-9_/\-]+\.(jpg|jpeg|png|webp)$",
@@ -299,7 +302,8 @@ def normalize_event(raw: Any, *, include_results: bool = False) -> Show | None:
         return None
     promotion = promotion_by_league(raw.get("idLeague"))
     event_id = _clean(str(raw.get("idEvent") or ""))
-    name = re.sub(r"\s+", " ", _clean(raw.get("strEvent")))[:MAX_NAME]
+    name = _INVISIBLE_RE.sub("", _clean(raw.get("strEvent")))
+    name = re.sub(r"\s+", " ", name).strip()[:MAX_NAME]
     day = _clean(raw.get("dateEvent"))
     if promotion is None or not event_id.isdigit() or not name or not _DATE_RE.match(day):
         return None
@@ -415,6 +419,7 @@ def show_payload(
     Missing values are None (JSON null), never empty strings or guesses.
     """
     promotion = promotion_by_key(show.promotion)
+    logo = logo_for(show.promotion, show.series, show.name)
     hidden = not show_results and looks_like_results(show.card)
     card_text = None if hidden or not show.card else show.card
     payload: dict[str, Any] = {
@@ -441,6 +446,8 @@ def show_payload(
         "thumb": show.thumb,
         "poster": show.poster,
         "promotion_logo": show.promotion_logo,
+        "show_logo": logo.url if logo else None,
+        "show_logo_credit": logo.credit() if logo else None,
         "url": show.url,
         "postponed": show.postponed,
         "card_available": bool(show.card) and not hidden,

@@ -320,3 +320,81 @@ def test_payload_contract_fields() -> None:
     assert timed["card_available"] is True
     assert timed["match_count"] == 0
     assert set(untimed) == set(timed)
+
+
+# --- show logos ----------------------------------------------------------------
+
+from custom_components.wrestling_events.show_logos import (  # noqa: E402
+    SHOW_LOGOS,
+    logo_for,
+    normalize_series,
+)
+
+
+@pytest.mark.parametrize(
+    ("promotion", "name", "key"),
+    [
+        # Real names from TheSportsDB (2025-2026 seasons).
+        ("wwe", "RAW #1753", "wwe_raw"),
+        ("wwe", "RAW #1702 Raw Is Stranger Things", "wwe_raw"),
+        ("wwe", "SmackDown #1427", "wwe_smackdown"),
+        ("wwe", "NXT #869", "wwe_nxt"),
+        ("wwe", "Main Event #693", "wwe_main_event"),
+        ("wwe", "WrestleMania 42 Saturday", "wwe_wrestlemania"),
+        ("aew", "Dynamite #377 Holiday Bash", "aew_dynamite"),
+        ("tna", "TNA iMPACT #1120", "tna_impact"),
+        ("tna", "TNA\u200b Thursday Night iMPACT #1121", "tna_impact"),
+        ("tna", "TNA Thu\u200brsday Night iMPACT #1122", "tna_impact"),
+        # No current free logo: the promotion's logo is used instead.
+        ("aew", "Collision #176 Holiday Bash", None),
+        ("wwe", "EVOLVE #42", None),
+        ("wwe", "Saturday Nights Main Event #7", None),
+        ("wwe", "Royal Rumble", None),
+        ("njpw", "Wrestle Kingdom 21 In Tokyo Dome", None),
+        # A series name only counts for its own promotion.
+        ("aew", "RAW #1", None),
+    ],
+)
+def test_show_logo_for_real_names(promotion: str, name: str, key: str | None) -> None:
+    """Show logos follow the names TheSportsDB really uses."""
+    raw = dict(events("day-wwe-2026-12-22.json")[0])
+    league = {"wwe": "4444", "aew": "4563", "tna": "4455", "njpw": "4449"}[promotion]
+    raw.update(strEvent=name, idLeague=league)
+    show = normalize_event(raw)
+    assert show is not None
+    assert "\u200b" not in show.name
+    logo = logo_for(show.promotion, show.series, show.name)
+    assert (logo.key if logo else None) == key
+
+
+def test_show_logo_in_payload() -> None:
+    """The payload has the logo URL and its attribution; null when none."""
+    now = datetime(2026, 12, 20, 12, tzinfo=UTC)
+    nxt = show_payload(_show("day-wwe-2026-12-22.json"), tz=NEW_YORK, now=now, show_results=False)
+    assert nxt["show_logo"] == (
+        "https://commons.wikimedia.org/wiki/Special:FilePath/WWE_NXT_2024_Logo.svg?width=330"
+    )
+    assert nxt["show_logo_credit"] == {
+        "title": "WWE NXT 2024 Logo.svg",
+        "author": "AJKelley",
+        "license": "Public domain",
+        "license_url": None,
+        "source": "https://commons.wikimedia.org/wiki/File:WWE_NXT_2024_Logo.svg",
+    }
+    collision = show_payload(
+        _show("day-aew-2026-12-24.json", 0), tz=NEW_YORK, now=now, show_results=False
+    )
+    assert collision["show_logo"] is None
+    assert collision["show_logo_credit"] is None
+
+
+def test_show_logo_table_is_consistent() -> None:
+    """Unique keys, URLs on Commons, an author and a license for every logo."""
+    assert len({logo.key for logo in SHOW_LOGOS}) == len(SHOW_LOGOS)
+    for logo in SHOW_LOGOS:
+        assert logo.series or logo.name_pattern
+        assert all(s == normalize_series(s) for s in logo.series)
+        assert logo.url.startswith("https://commons.wikimedia.org/wiki/Special:FilePath/")
+        assert logo.author and logo.license
+        assert logo.license == "Public domain" or logo.license_url
+    assert logo_for("wwe", "SmackDown", "x") is logo_for("wwe", "smackdown!", "x")

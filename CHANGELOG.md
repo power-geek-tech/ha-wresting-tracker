@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (2026-12-21)
+
+- Show logos: the card shows the logo of the show itself (WWE Raw, SmackDown, NXT, Main Event, WrestleMania; AEW Dynamite; TNA iMPACT!) with a small promotion badge beside the promotion name. Shows without a logo keep the promotion logo. New card option `show_logos` (on by default).
+- New payload fields `show_logo` and `show_logo_credit` (author and license). The logos come from Wikimedia Commons and are not copied into the repository.
+- Invisible characters in TheSportsDB names (seen in TNA show names) are removed.
+
 ## 0.2.0 (2026-12-21)
 
 - New dashboard card, `custom:wrestling-events-card`, served by the integration (nothing extra to install): glassy show tiles with promotion logo, day and bell time, countdown, venue, announced matches and event artwork. It has a visual editor, never shows results, and finds the sensors by attribute rather than by entity ID.

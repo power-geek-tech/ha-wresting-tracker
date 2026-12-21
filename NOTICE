@@ -38,6 +38,18 @@ are docs/assets/icon.svg and docs/assets/social-preview.svg. The dashboard card
 (custom_components/wrestling_events/www/) is original code; it shows the logos
 and artwork TheSportsDB serves for each show, loaded from TheSportsDB.
 
+Show logos (custom_components/wrestling_events/show_logos.py) are not part of
+this repository either: dashboards load them at runtime from Wikimedia Commons
+(https://commons.wikimedia.org). The file lists, for each logo, its Commons
+file, author and license, and every payload carries that credit
+(show_logo_credit). Two of them are licensed CC BY-SA:
+  "Wrestlemania Neutral Logo.svg" by Selezen (English Wikipedia), CC BY-SA 3.0,
+    https://commons.wikimedia.org/wiki/File:Wrestlemania_Neutral_Logo.svg
+  "AEW Dynamite logo (simplified).jpg" by Nakita Kelley, CC BY-SA 4.0,
+    https://commons.wikimedia.org/wiki/File:AEW_Dynamite_logo_(simplified).jpg
+The others are marked public domain on Commons. All are trademarks of their
+owners and are shown only to identify the shows.
+
 WWE, Raw, SmackDown, NXT, AEW, TNA, NJPW, ROH and the other promotion and show
 names are trademarks of their owners. This integration is not affiliated with,
 endorsed or sponsored by TheSportsDB, Home Assistant, the Open Home Foundation,

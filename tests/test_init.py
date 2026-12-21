@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -305,7 +306,9 @@ async def test_card_is_served_and_loaded(
 
     urls = list(hass.data[DATA_EXTRA_MODULE_URL].urls)
     card = [u for u in urls if "wrestling-events-card.js" in u]
-    assert card == ["/wrestling_events_static/wrestling-events-card.js?v=0.2.0"]
+    manifest = Path(__file__).parents[1] / "custom_components/wrestling_events/manifest.json"
+    version = json.loads(manifest.read_text())["version"]
+    assert card == [f"/wrestling_events_static/wrestling-events-card.js?v={version}"]
     client = await hass_client()
     response = await client.get(card[0])
     assert response.status == 200

@@ -10,7 +10,7 @@
  * Served by the integration itself (no separate install). No dependencies.
  */
 
-const CARD_VERSION = "0.2.0";
+const CARD_VERSION = "0.3.0";
 const SCHEMA = 1;
 
 // Accent colours per promotion (tint of the glow and the divider).
@@ -25,6 +25,9 @@ const SAFE_IMAGE = /^https:\/\/(r2|www)\.thesportsdb\.com\/images\/media\/[A-Za-
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const safeImage = (url) => (typeof url === "string" && SAFE_IMAGE.test(url) ? url : null);
+// Show logos (Raw, SmackDown…) come from Wikimedia Commons, at a fixed thumbnail width.
+const SAFE_LOGO = /^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[A-Za-z0-9_%().!\-]+\?width=\d{2,4}$/;
+const safeLogo = (url) => (typeof url === "string" && SAFE_LOGO.test(url) ? url : null);
 
 /** Every upcoming_shows sensor of the integration, found by its attributes. */
 function findSources(hass) {
@@ -151,6 +154,9 @@ const STYLE = `
   .watermark { position: absolute; right: -6%; top: -8%; width: 58%; z-index: -2; opacity: .07; filter: grayscale(1) brightness(2); transform: rotate(-8deg); }
   .top { display: grid; grid-template-columns: 72px minmax(0, 1fr) 64px; align-items: center; gap: 8px; min-height: 84px; }
   .logo { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,.55)); }
+  .top.wide { grid-template-columns: 104px minmax(0, 1fr) 64px; }
+  .logo.show { width: 104px; height: 72px; }
+  .badge { width: 20px; height: 20px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
   .logo.text { display: grid; place-items: center; border-radius: 20px; font-weight: 800; font-size: 18px;
     background: color-mix(in srgb, var(--accent) 30%, #1b1d26); border: 1px solid rgba(255,255,255,.12); }
   .thumb { width: 64px; height: 64px; justify-self: end; border-radius: 16px; object-fit: cover; box-shadow: 0 6px 16px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.1); }
@@ -201,7 +207,9 @@ function renderMatches(show, config) {
 
 export function renderTile(show, hass, config, now = new Date()) {
   const accent = ACCENTS[show.promotion] || "#e11d2e";
-  const logo = safeImage(show.promotion_logo);
+  const badge = safeImage(show.promotion_logo);
+  const showLogo = config.show_logos === false ? null : safeLogo(show.show_logo);
+  const logo = showLogo || badge;
   const art = safeImage(show.image_medium) || safeImage(show.image);
   const thumb = safeImage(show.thumb ? `${show.thumb}/small` : null) || safeImage(show.image);
   const time = timeLabel(show, hass);
@@ -213,9 +221,11 @@ export function renderTile(show, hass, config, now = new Date()) {
     <article class="tile${link ? " link" : ""}" style="--accent:${accent}" ${link ? `data-url="${esc(link)}" role="link" tabindex="0"` : ""}
       aria-label="${esc(`${show.promotion_name} ${show.name}, ${dayLabel(show, hass, now)} ${time || ""}`)}">
       <div class="glow"></div>
-      ${art ? `<div class="art" style="background-image:url('${esc(art)}')"></div>` : logo ? `<img class="watermark" src="${esc(logo)}" alt="">` : ""}
-      <div class="top">
-        ${logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(show.promotion_name)}">` : `<div class="logo text">${esc(show.promotion_name)}</div>`}
+      ${art ? `<div class="art" style="background-image:url('${esc(art)}')"></div>` : badge ? `<img class="watermark" src="${esc(badge)}" alt="">` : ""}
+      <div class="top${showLogo ? " wide" : ""}">
+        ${showLogo
+          ? `<img class="logo show" src="${esc(showLogo)}" alt="${esc(show.series || show.name)}" referrerpolicy="no-referrer">`
+          : logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(show.promotion_name)}">` : `<div class="logo text">${esc(show.promotion_name)}</div>`}
         <div class="when">
           <div class="day">${esc(dayLabel(show, hass, now))}</div>
           ${time ? `<div class="time">${esc(time)}</div>` : `<div class="time tba">TIME TBA</div>`}
@@ -224,6 +234,7 @@ export function renderTile(show, hass, config, now = new Date()) {
       </div>
       <div class="name">${esc(show.name)}</div>
       <div class="sub">
+        ${showLogo && badge ? `<img class="badge" src="${esc(badge)}" alt="">` : ""}
         <span>${esc(show.promotion_name)}</span>
         <span class="chip${show.kind === "special" ? " special" : ""}">${esc(kind)}</span>
         ${live ? `<span class="chip live">LIVE</span>` : ""}
@@ -239,7 +250,7 @@ export function renderTile(show, hass, config, now = new Date()) {
 
 class WrestlingEventsCard extends HTMLElement {
   static getStubConfig() {
-    return { max_shows: 4, show_matches: true, max_matches: 3 };
+    return { max_shows: 4, show_matches: true, show_logos: true, max_matches: 3 };
   }
 
   static getConfigForm() {
@@ -264,20 +275,21 @@ class WrestlingEventsCard extends HTMLElement {
           ],
         },
         { name: "show_matches", selector: { boolean: {} } },
+        { name: "show_logos", selector: { boolean: {} } },
         { name: "tap_action", selector: { select: { options: [{ value: "none", label: "Nothing" }, { value: "source", label: "Open the show on TheSportsDB" }] } } },
       ],
       computeLabel: (s) =>
         ({
           title: "Title", entity: "Sensor (optional, default: all followed promotions)", promotions: "Only these promotions",
           kinds: "Only these kinds of shows", max_shows: "Shows", max_matches: "Matches per show",
-          show_matches: "Show the announced matches", tap_action: "Tap on a show",
+          show_matches: "Show the announced matches", show_logos: "Show logos of the shows (Raw, SmackDown…)", tap_action: "Tap on a show",
         })[s.name],
     };
   }
 
   setConfig(config) {
     if (!config) throw new Error("Invalid configuration");
-    this._config = { max_shows: 4, show_matches: true, max_matches: 3, tap_action: "none", ...config };
+    this._config = { max_shows: 4, show_matches: true, show_logos: true, max_matches: 3, tap_action: "none", ...config };
     this._key = null;
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });

@@ -53,7 +53,7 @@ hard-coded IDs are documented in [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md).
 The integration comes with a dashboard card. Installing the integration installs the card, so
 there is no separate download or dashboard resource to add.
 
-![The Wrestling Events card: four shows with promotion logos, day and bell time, countdown, venue and announced matches](docs/assets/card.webp)
+![The Wrestling Events card: four shows with show logos (Raw, NXT, Dynamite) and promotion badges, day and bell time, countdown, venue and announced matches](docs/assets/card.webp)
 
 *Real data from 2026-12-20. Upcoming WWE TV episodes had no start time or artwork on TheSportsDB yet.*
 
@@ -65,15 +65,18 @@ title: Wrestling
 max_shows: 4          # tiles to show (default 4)
 max_matches: 3        # matches per tile (default 3)
 show_matches: true
+show_logos: true      # logos of the shows (Raw, SmackDown…); false = promotion logos only
 promotions: [wwe]     # optional: only these promotions
 kinds: [special]      # optional: weekly, tour, special
 tap_action: source    # optional: tapping a show opens it on TheSportsDB (default: nothing)
 entity: sensor.wrestling_wwe_upcoming_shows   # optional, see below
 ```
 
-Each tile shows the promotion logo, the day and bell time in your Home Assistant time zone (or
+Each tile shows the logo of the show (Raw, SmackDown, NXT…) with a small promotion badge next to
+the promotion's name, the day and bell time in your Home Assistant time zone (or
 "TIME TBA"), a countdown ("Bell in 2 days"), the venue and city, and the announced matches. When
-there are no matches it shows the announcement text instead. Event artwork, when TheSportsDB has
+there are no matches it shows the announcement text instead. Shows without a logo of their own keep the promotion logo.
+Event artwork, when TheSportsDB has
 some, shows as a faded background and a thumbnail. Major events get a gold tag.
 
 - The card finds the integration's sensors by their attributes, so renamed entities still work.
@@ -289,6 +292,13 @@ response_variable: ples
   weekly. Saturday Night's Main Event is treated as special.
 - **Free key: at most 3 events per day and promotion**, and the first run takes several minutes.
 - **No live results, no streaming or TV channel data.**
+- **Show logos exist for a short list of shows.** TheSportsDB only has one logo per promotion, so
+  show logos come from Wikimedia Commons, for: WWE Raw, SmackDown, NXT, Main Event and
+  WrestleMania; AEW Dynamite; TNA iMPACT!. Others (AEW Collision, ROH, NJPW, Evolve, Saturday
+  Night's Main Event…) have no current freely licensed logo there, and keep the promotion logo.
+  The logos are not copied into this repository: your browser loads them from
+  `commons.wikimedia.org`, as it loads artwork from TheSportsDB. When a show gets a new logo, the
+  list (`show_logos.py`) needs an update.
 - English only for now.
 
 ## Troubleshooting

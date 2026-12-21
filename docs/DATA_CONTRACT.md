@@ -92,6 +92,8 @@ never an empty string and never a guess.
 | `image_medium`        | URL/null        | ~500 px version of `image` |
 | `thumb`, `poster`     | URL/null        | the individual artworks |
 | `promotion_logo`      | URL/null        | the league badge from TheSportsDB |
+| `show_logo`           | URL/null        | the logo of the show itself (Raw, SmackDown, NXT…), from Wikimedia Commons; `null` when the show has none (use `promotion_logo`). Added in 0.3.0. |
+| `show_logo_credit`    | object/null     | `{title, author, license, license_url, source}` for `show_logo`; show the author and license where the logo is credited (some are CC BY-SA) |
 | `url`                 | URL             | the show's page on TheSportsDB |
 | `postponed`           | bool            | |
 | `card_available`      | bool            | a card is announced and shown |
@@ -150,6 +152,8 @@ before ever showing them.
       "thumb": null,
       "poster": null,
       "promotion_logo": "https://r2.thesportsdb.com/images/media/league/badge/ywtxyv1453504109.png",
+      "show_logo": "https://commons.wikimedia.org/wiki/Special:FilePath/WWE_NXT_2024_Logo.svg?width=330",
+      "show_logo_credit": {"title": "WWE NXT 2024 Logo.svg", "author": "AJKelley", "license": "Public domain", "license_url": null, "source": "https://commons.wikimedia.org/wiki/File:WWE_NXT_2024_Logo.svg"},
       "url": "https://www.thesportsdb.com/event/2653273",
       "postponed": false,
       "card_available": true,
@@ -171,7 +175,8 @@ before ever showing them.
 ## Suggested PG Dash behaviour (later)
 
 - Card on Home: from the `role: next_show` sensors (or `get_shows`), show
-  `image_medium` if present, else `promotion_logo`, else a text-only tile.
+  `show_logo` (with `promotion_logo` as a small badge) if present, else
+  `promotion_logo`, else a text-only tile; `image_medium` as background art.
 - When `time_confirmed` is false, show the date only ("Tue 22 Dec · time TBA"),
   never "00:00".
 - Show `matches` when `match_count > 0`, else `notes`, else "Card not announced".
