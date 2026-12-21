@@ -30,7 +30,7 @@ from typing import Any
 
 from .const import DURATION_HOURS, KIND_SPECIAL, KIND_TOUR, KIND_WEEKLY
 from .promotions import promotion_by_key, promotion_by_league
-from .show_logos import logo_for
+from .show_logos import ShowLogo, logo_for, normalize_series
 
 MAX_TEXT = 4000
 MAX_NAME = 200
@@ -217,6 +217,20 @@ class Show:
     # Only filled when the user enabled results (spoilers).
     result: str | None = None
     video: str | None = None
+
+    @property
+    def logo(self) -> ShowLogo | None:
+        """The show's branding, including for unnumbered episodes."""
+        return logo_for(self.promotion, self.series, self.name)
+
+    @property
+    def show_key(self) -> str | None:
+        """Stable card filter for a known show or a provider-numbered series."""
+        if logo := self.logo:
+            return logo.key
+        if self.series and (series := normalize_series(self.series)):
+            return f"{self.promotion}_{series.replace(' ', '_')}"
+        return None
 
     @property
     def time_confirmed(self) -> bool:
@@ -419,7 +433,7 @@ def show_payload(
     Missing values are None (JSON null), never empty strings or guesses.
     """
     promotion = promotion_by_key(show.promotion)
-    logo = logo_for(show.promotion, show.series, show.name)
+    logo = show.logo
     hidden = not show_results and looks_like_results(show.card)
     card_text = None if hidden or not show.card else show.card
     payload: dict[str, Any] = {
@@ -429,6 +443,8 @@ def show_payload(
         "name": show.name,
         "kind": show.kind,
         "series": show.series,
+        "show_key": show.show_key,
+        "show_accent": logo.accent if logo else None,
         "start": show.start.isoformat() if show.start else None,
         "start_local": show.start.astimezone(tz).isoformat() if show.start else None,
         "end_estimated": show.end.isoformat() if show.end else None,
@@ -445,8 +461,9 @@ def show_payload(
         "image_medium": f"{show.image}/medium" if show.image else None,
         "thumb": show.thumb,
         "poster": show.poster,
-        "promotion_logo": show.promotion_logo,
+        "promotion_logo": show.promotion_logo or (promotion.badge_url if promotion else None),
         "show_logo": logo.url if logo else None,
+        "show_logo_local": logo.local_url if logo else None,
         "show_logo_credit": logo.credit() if logo else None,
         "url": show.url,
         "postponed": show.postponed,

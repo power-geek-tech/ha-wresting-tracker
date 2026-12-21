@@ -10,7 +10,7 @@
  * Served by the integration itself (no separate install). No dependencies.
  */
 
-const CARD_VERSION = "0.3.0";
+const CARD_VERSION = "0.4.0";
 const SCHEMA = 1;
 
 // Accent colours per promotion (tint of the glow and the divider).
@@ -19,14 +19,23 @@ const ACCENTS = {
   aaa: "#ef4444", cmll: "#2b7de9", stardom: "#ec4899", ajpw: "#f97316", ddt: "#8b5cf6",
   dragon_gate: "#eab308", gcw: "#a1a1aa", revpro: "#dc2626", mlp: "#e11d48",
 };
+const SHOW_LABELS = {
+  wwe_raw: "WWE Raw",
+  wwe_smackdown: "WWE SmackDown",
+  wwe_nxt: "WWE NXT",
+  wwe_main_event: "WWE Main Event",
+  wwe_wrestlemania: "WrestleMania",
+  aew_dynamite: "AEW Dynamite",
+  aew_collision: "AEW Collision",
+  tna_impact: "TNA iMPACT!",
+};
 const KIND_LABELS = { weekly: "Weekly TV", tour: "Tour", special: "Major event" };
 const SAFE_IMAGE = /^https:\/\/(r2|www)\.thesportsdb\.com\/images\/media\/[A-Za-z0-9_/.\-]+$/;
 
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const safeImage = (url) => (typeof url === "string" && SAFE_IMAGE.test(url) ? url : null);
-// Show logos (Raw, SmackDown…) come from Wikimedia Commons, at a fixed thumbnail width.
-const SAFE_LOGO = /^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[A-Za-z0-9_%().!\-]+\?width=\d{2,4}$/;
+const SAFE_LOGO = /^(?:\/wrestling_events_static\/logos\/wwe_(?:raw|smackdown|nxt)\.png|https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[A-Za-z0-9_%().!\-]+\?width=\d{2,4})$/;
 const safeLogo = (url) => (typeof url === "string" && SAFE_LOGO.test(url) ? url : null);
 
 /** Every upcoming_shows sensor of the integration, found by its attributes. */
@@ -42,16 +51,22 @@ function findSources(hass) {
 /** The shows to draw: from the configured sensor, or the combined one. */
 export function collectShows(hass, config) {
   const sources = findSources(hass);
-  let chosen = config.entity ? sources.filter((s) => s.entity_id === config.entity) : [];
-  if (!chosen.length) chosen = sources.filter((s) => s.attributes.scope === "all");
+  const explicit = sources.filter((s) => s.entity_id === config.entity);
+  const combined = sources.filter((s) => s.attributes.scope === "all");
+  const showKeys = config.shows || [];
+  const scoped = sources.filter((s) => showKeys.some((key) => key.startsWith(`${s.attributes.scope}_`)));
+  let chosen = explicit.length ? explicit : [...combined, ...scoped];
   if (!chosen.length) chosen = sources;
   const seen = new Set();
   const shows = [];
   for (const source of chosen) {
-    for (const show of source.attributes.shows || []) {
+    const listed = source.attributes.shows || [];
+    const candidates = showKeys.length ? [...listed, ...Object.values(source.attributes.next_by_show || {})] : listed;
+    for (const show of candidates) {
       if (!show || seen.has(show.id)) continue;
       if (config.promotions?.length && !config.promotions.includes(show.promotion)) continue;
       if (config.kinds?.length && !config.kinds.includes(show.kind)) continue;
+      if (showKeys.length && !showKeys.includes(show.show_key)) continue;
       seen.add(show.id);
       shows.push(show);
     }
@@ -159,6 +174,7 @@ const STYLE = `
   .badge { width: 20px; height: 20px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
   .logo.text { display: grid; place-items: center; border-radius: 20px; font-weight: 800; font-size: 18px;
     background: color-mix(in srgb, var(--accent) 30%, #1b1d26); border: 1px solid rgba(255,255,255,.12); }
+  [hidden] { display: none !important; }
   .thumb { width: 64px; height: 64px; justify-self: end; border-radius: 16px; object-fit: cover; box-shadow: 0 6px 16px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.1); }
   .when { text-align: center; line-height: 1.15; }
   .day { font-size: clamp(1.2em, 6.6cqi, 1.7em); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -206,9 +222,9 @@ function renderMatches(show, config) {
 }
 
 export function renderTile(show, hass, config, now = new Date()) {
-  const accent = ACCENTS[show.promotion] || "#e11d2e";
+  const accent = /^#[0-9a-f]{6}$/i.test(show.show_accent) ? show.show_accent : ACCENTS[show.promotion] || "#e11d2e";
   const badge = safeImage(show.promotion_logo);
-  const showLogo = config.show_logos === false ? null : safeLogo(show.show_logo);
+  const showLogo = config.show_logos === false ? null : safeLogo(show.show_logo_local) || safeLogo(show.show_logo);
   const logo = showLogo || badge;
   const art = safeImage(show.image_medium) || safeImage(show.image);
   const thumb = safeImage(show.thumb ? `${show.thumb}/small` : null) || safeImage(show.image);
@@ -223,9 +239,9 @@ export function renderTile(show, hass, config, now = new Date()) {
       <div class="glow"></div>
       ${art ? `<div class="art" style="background-image:url('${esc(art)}')"></div>` : badge ? `<img class="watermark" src="${esc(badge)}" alt="">` : ""}
       <div class="top${showLogo ? " wide" : ""}">
-        ${showLogo
-          ? `<img class="logo show" src="${esc(showLogo)}" alt="${esc(show.series || show.name)}" referrerpolicy="no-referrer">`
-          : logo ? `<img class="logo" src="${esc(logo)}" alt="${esc(show.promotion_name)}">` : `<div class="logo text">${esc(show.promotion_name)}</div>`}
+        ${logo ? `<img class="logo${showLogo ? " show" : ""}" src="${esc(logo)}" alt="${esc(showLogo ? show.series || show.name : show.promotion_name)}"
+          referrerpolicy="no-referrer"${showLogo && badge ? ` data-fallback="${esc(badge)}"` : ""}>` : ""}
+        <div class="logo text${showLogo ? " show" : ""}"${logo ? " hidden" : ""}>${esc(show.promotion_name)}</div>
         <div class="when">
           <div class="day">${esc(dayLabel(show, hass, now))}</div>
           ${time ? `<div class="time">${esc(time)}</div>` : `<div class="time tba">TIME TBA</div>`}
@@ -263,6 +279,10 @@ class WrestlingEventsCard extends HTMLElement {
           selector: { select: { multiple: true, mode: "dropdown", options: Object.keys(ACCENTS).map((k) => ({ value: k, label: k.toUpperCase().replace("_", " ") })) } },
         },
         {
+          name: "shows",
+          selector: { select: { multiple: true, mode: "dropdown", custom_value: true, options: Object.entries(SHOW_LABELS).map(([value, label]) => ({ value, label })) } },
+        },
+        {
           name: "kinds",
           selector: { select: { multiple: true, options: Object.entries(KIND_LABELS).map(([value, label]) => ({ value, label })) } },
         },
@@ -281,7 +301,7 @@ class WrestlingEventsCard extends HTMLElement {
       computeLabel: (s) =>
         ({
           title: "Title", entity: "Sensor (optional, default: all followed promotions)", promotions: "Only these promotions",
-          kinds: "Only these kinds of shows", max_shows: "Shows", max_matches: "Matches per show",
+          shows: "Only these shows", kinds: "Only these kinds of shows", max_shows: "Shows", max_matches: "Matches per show",
           show_matches: "Show the announced matches", show_logos: "Show logos of the shows (Raw, SmackDown…)", tap_action: "Tap on a show",
         })[s.name],
     };
@@ -295,6 +315,17 @@ class WrestlingEventsCard extends HTMLElement {
       this.attachShadow({ mode: "open" });
       this.shadowRoot.addEventListener("click", (e) => this._open(e));
       this.shadowRoot.addEventListener("keydown", (e) => (e.key === "Enter" ? this._open(e) : null));
+      this.shadowRoot.addEventListener("error", (e) => {
+        const img = e.target;
+        if (img.dataset.fallback) {
+          img.src = img.dataset.fallback;
+          img.alt = img.nextElementSibling.textContent;
+          delete img.dataset.fallback;
+        } else if (img.matches(".logo, .badge, .thumb, .watermark")) {
+          img.hidden = true;
+          if (img.matches(".logo")) img.nextElementSibling.hidden = false;
+        }
+      }, true);
     }
     this._render();
   }

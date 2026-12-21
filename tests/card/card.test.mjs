@@ -94,6 +94,25 @@ test("text is escaped and only TheSportsDB https images are used", () => {
   assert.ok(html.includes("&lt;b&gt;Title&lt;/b&gt;"));
 });
 
+test("show filters include series outside the capped schedule", () => {
+  const raw = show({ id: "raw", show_key: "wwe_raw" });
+  const nxt = show({ id: "nxt", show_key: "wwe_nxt", date: "2026-12-22" });
+  const smackdown = show({ id: "sd", show_key: "wwe_smackdown", date: "2026-12-25" });
+  const combined = sensor("sensor.all", "all", [raw]);
+  const wwe = sensor("sensor.wwe", "wwe", [raw, nxt]);
+  wwe.attributes.next_by_show = { wwe_smackdown: smackdown };
+  const states = hass({ "sensor.all": combined, "sensor.wwe": wwe });
+  assert.deepEqual(
+    collectShows(states, { shows: ["wwe_raw"], max_shows: 1 }).shows.map((s) => s.id),
+    ["raw"],
+  );
+  assert.deepEqual(
+    collectShows(states, { shows: ["wwe_nxt", "wwe_smackdown"] }).shows.map((s) => s.id),
+    ["nxt", "sd"],
+  );
+  assert.deepEqual(collectShows(states, {}).shows.map((s) => s.id), ["raw"]);
+});
+
 test("matches, notes, hidden spoilers, empty card", () => {
   const matches = [1, 2, 3, 4].map((i) => ({ title: `M${i}`, participants: [`A${i}`, `B${i}`], text: "" }));
   const html = renderTile(show({ matches }), hass(), { max_matches: 2 }, NOW);
@@ -129,6 +148,11 @@ test("show logo on the tile, promotion badge beside its name; fallback to the pr
   assert.ok(html.includes(`class="logo show" src="${raw}" alt="RAW"`));
   assert.ok(html.includes(`class="badge" src="${badge}"`));
   assert.ok(html.includes('class="top wide"'));
+  const local = "/wrestling_events_static/logos/wwe_raw.png";
+  const branded = renderTile(show({ promotion_logo: badge, show_logo: raw, show_logo_local: local, show_accent: "#123456" }), hass(), {}, NOW);
+  assert.ok(branded.includes(`src="${local}"`));
+  assert.ok(branded.includes('style="--accent:#123456"'));
+  assert.ok(branded.includes(`data-fallback="${badge}"`));
 
   // No show logo: the promotion's logo, no extra badge.
   const plain = renderTile(show({ promotion_logo: badge, show_logo: null }), hass(), {}, NOW);

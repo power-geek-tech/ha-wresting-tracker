@@ -21,6 +21,8 @@ Do not match entity IDs: users can rename them. Instead:
 
    `scope` is `"all"` (every followed promotion) or a promotion key (`"wwe"`,
    `"aew"`, …). `promotion` is the same key, or `null` for `"all"`.
+   On `upcoming_shows` sensors, `next_by_show` maps a `show_key` to its next
+   episode if that series is absent from the capped `shows` list.
 
    This is the same approach PG Dash already uses for TeamTracker: it finds
    those sensors by their attribute signature (`src/core/sports.js`,
@@ -79,6 +81,8 @@ never an empty string and never a guess.
 | `name`                | string          | as TheSportsDB writes it, e.g. `RAW #1753` |
 | `kind`                | string          | `weekly`, `tour` or `special`, **guessed from the name** |
 | `series`              | string/null     | text before `#N`: `RAW`, `SmackDown`, `NXT`… |
+| `show_key`            | string/null     | show filter, e.g. `wwe_raw`, `wwe_smackdown`, `wwe_nxt`; other numbered series use the promotion key and normalized series name |
+| `show_accent`         | RGB hex/null    | accent color for a branded show |
 | `start`               | ISO UTC/null    | `null` when the time is not announced |
 | `start_local`         | ISO/null        | `start` in Home Assistant's time zone |
 | `end_estimated`       | ISO UTC/null    | start + 2 h (weekly), 3 h (tour), 4 h (special) |
@@ -91,8 +95,9 @@ never an empty string and never a guess.
 | `image`               | URL/null        | best event artwork (thumb, else poster, square, fanart, banner) |
 | `image_medium`        | URL/null        | ~500 px version of `image` |
 | `thumb`, `poster`     | URL/null        | the individual artworks |
-| `promotion_logo`      | URL/null        | the league badge from TheSportsDB |
+| `promotion_logo`      | URL/null        | the event's league badge or the promotion's fallback badge from TheSportsDB |
 | `show_logo`           | URL/null        | the logo of the show itself (Raw, SmackDown, NXT…), from Wikimedia Commons; `null` when the show has none (use `promotion_logo`). Added in 0.3.0. |
+| `show_logo_local`     | path/null       | same-origin Home Assistant path for a bundled logo, when available |
 | `show_logo_credit`    | object/null     | `{title, author, license, license_url, source}` for `show_logo`; show the author and license where the logo is credited (some are CC BY-SA) |
 | `url`                 | URL             | the show's page on TheSportsDB |
 | `postponed`           | bool            | |
@@ -185,6 +190,24 @@ before ever showing them.
 - Show the `attribution` and an "outdated" hint when `data_stale` is true.
 - Settings: let the user switch off promotions by `scope`, like the TeamTracker
   `sportsOff` list.
+
+## Match data sources under evaluation
+
+- [AEW event pages](https://www.allelitewrestling.com/events/38) can publish
+  announced matches and list scheduled appearances separately.
+  [AEW results articles](https://www.allelitewrestling.com/news/aew-dynamite-winter-is-coming-results-december-9-2026)
+  report outcomes. [WWE event pages](https://www.wwe.com/event/two-shows-one-night-raw-smackdown-1)
+  can group two broadcasts into one taping and list featured wrestlers. A featured
+  wrestler alone is insufficient evidence for a match.
+- The [SmackDownOnYou public API](https://smackdownonyou.com/api) provides event
+  listings with organizer links and wrestler profiles with image credits and
+  selected historical results. The sampled WWE event had schedule details
+  without an announced match list. The sampled Adam Page profile included a
+  Commons photo with author, source and license.
+- Match a secondary source to an episode using promotion, series and air date,
+  with venue or an explicit event reference when needed. Retain source and image
+  credits. Publish a winner only when the source explicitly reports the outcome
+  and the user has enabled spoilers.
 
 ## Stability
 

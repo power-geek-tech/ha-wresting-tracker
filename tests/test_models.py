@@ -337,6 +337,8 @@ from custom_components.wrestling_events.show_logos import (  # noqa: E402
         # Real names from TheSportsDB (2025-2026 seasons).
         ("wwe", "RAW #1753", "wwe_raw"),
         ("wwe", "RAW #1702 Raw Is Stranger Things", "wwe_raw"),
+        ("wwe", "WWE Monday Night Raw #1753", "wwe_raw"),
+        ("wwe", "Friday Night SmackDown", "wwe_smackdown"),
         ("wwe", "SmackDown #1427", "wwe_smackdown"),
         ("wwe", "NXT #869", "wwe_nxt"),
         ("wwe", "Main Event #693", "wwe_main_event"),
@@ -374,6 +376,9 @@ def test_show_logo_in_payload() -> None:
     assert nxt["show_logo"] == (
         "https://commons.wikimedia.org/wiki/Special:FilePath/WWE_NXT_2024_Logo.svg?width=330"
     )
+    assert nxt["show_logo_local"] == "/wrestling_events_static/logos/wwe_nxt.png"
+    assert nxt["show_key"] == "wwe_nxt"
+    assert nxt["show_accent"] == "#d4d4d8"
     assert nxt["show_logo_credit"] == {
         "title": "WWE NXT 2024 Logo.svg",
         "author": "AJKelley",
@@ -386,6 +391,20 @@ def test_show_logo_in_payload() -> None:
     )
     assert collision["show_logo"] is None
     assert collision["show_logo_credit"] is None
+    assert collision["show_key"] == "aew_collision"
+
+
+def test_missing_event_badge_uses_the_league_badge() -> None:
+    """An old cached show with no event badge has usable company artwork."""
+    raw = dict(events("day-wwe-2026-12-22.json")[0], strLeagueBadge=None)
+    show = normalize_event(raw)
+    assert show is not None
+    restored = Show.from_storage(show.to_storage())
+    assert restored is not None
+    payload = show_payload(restored, tz=NEW_YORK, now=datetime.now(UTC), show_results=False)
+    assert payload["promotion_logo"] == (
+        "https://r2.thesportsdb.com/images/media/league/badge/ywtxyv1453504109.png"
+    )
 
 
 def test_show_logo_table_is_consistent() -> None:

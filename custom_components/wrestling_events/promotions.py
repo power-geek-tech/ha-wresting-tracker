@@ -23,23 +23,30 @@ class Promotion:
     league_id: str
     name: str
     full_name: str
+    badge_file: str
+
+    @property
+    def badge_url(self) -> str:
+        """League badge when the event response omits its copy."""
+        return f"https://r2.thesportsdb.com/images/media/league/badge/{self.badge_file}.png"
 
 
+# Badge filenames verified from the corresponding TheSportsDB league pages.
 PROMOTIONS: tuple[Promotion, ...] = (
-    Promotion("wwe", "4444", "WWE", "World Wrestling Entertainment"),
-    Promotion("aew", "4563", "AEW", "All Elite Wrestling"),
-    Promotion("tna", "4455", "TNA", "Total Nonstop Action Wrestling"),
-    Promotion("njpw", "4449", "NJPW", "New Japan Pro-Wrestling"),
-    Promotion("roh", "4448", "ROH", "Ring of Honor"),
-    Promotion("aaa", "4593", "AAA", "Lucha Libre AAA Worldwide"),
-    Promotion("cmll", "4595", "CMLL", "Consejo Mundial de Lucha Libre"),
-    Promotion("stardom", "5293", "Stardom", "World Wonder Ring Stardom"),
-    Promotion("ajpw", "4594", "AJPW", "All Japan Pro Wrestling"),
-    Promotion("ddt", "5289", "DDT", "DDT Pro-Wrestling"),
-    Promotion("dragon_gate", "5288", "Dragon Gate", "Dragon Gate"),
-    Promotion("gcw", "4611", "GCW", "Game Changer Wrestling"),
-    Promotion("revpro", "5290", "RevPro", "Revolution Pro Wrestling"),
-    Promotion("mlp", "5911", "MLP", "Maple Leaf Pro Wrestling"),
+    Promotion("wwe", "4444", "WWE", "World Wrestling Entertainment", "ywtxyv1453504109"),
+    Promotion("aew", "4563", "AEW", "All Elite Wrestling", "zb3zn01708517335"),
+    Promotion("tna", "4455", "TNA", "Total Nonstop Action Wrestling", "rc6r6l1743067823"),
+    Promotion("njpw", "4449", "NJPW", "New Japan Pro-Wrestling", "yupupv1454525139"),
+    Promotion("roh", "4448", "ROH", "Ring of Honor", "57rupq1724308839"),
+    Promotion("aaa", "4593", "AAA", "Lucha Libre AAA Worldwide", "4iokjo1575806386"),
+    Promotion("cmll", "4595", "CMLL", "Consejo Mundial de Lucha Libre", "8wi2qv1575807644"),
+    Promotion("stardom", "5293", "Stardom", "World Wonder Ring Stardom", "vbtu0c1650548789"),
+    Promotion("ajpw", "4594", "AJPW", "All Japan Pro Wrestling", "j9agdp1575808865"),
+    Promotion("ddt", "5289", "DDT", "DDT Pro-Wrestling", "ed1rzk1650479808"),
+    Promotion("dragon_gate", "5288", "Dragon Gate", "Dragon Gate", "03rh4o1650480407"),
+    Promotion("gcw", "4611", "GCW", "Game Changer Wrestling", "8gwoti1578035868"),
+    Promotion("revpro", "5290", "RevPro", "Revolution Pro Wrestling", "gumlta1650541364"),
+    Promotion("mlp", "5911", "MLP", "Maple Leaf Pro Wrestling", "s3jsr91782552195"),
 )
 
 BY_KEY: dict[str, Promotion] = {p.key: p for p in PROMOTIONS}

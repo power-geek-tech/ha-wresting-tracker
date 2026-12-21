@@ -19,7 +19,7 @@ from .models import show_payload
 PARALLEL_UPDATES = 0
 
 # Cards and lists can be large: keep them out of the recorder database.
-_BIG = frozenset({"show", "shows", "matches", "card", "notes", "result"})
+_BIG = frozenset({"show", "shows", "next_by_show", "matches", "card", "notes", "result"})
 
 
 async def async_setup_entry(
@@ -126,6 +126,15 @@ class UpcomingShowsSensor(WrestlingEntity, SensorEntity):
             show_payload(show, tz=self.tz, now=now, show_results=self.coordinator.show_results)
             for show in shows[:limit]
         ]
+        # Preserve the next episode of each series even when the main list is capped.
+        listed_keys = {show.show_key for show in shows[:limit]}
+        next_by_show = {}
+        for show in shows[limit:]:
+            if (key := show.show_key) and key not in listed_keys and key not in next_by_show:
+                next_by_show[key] = show_payload(
+                    show, tz=self.tz, now=now, show_results=self.coordinator.show_results
+                )
+        attrs["next_by_show"] = next_by_show
         attrs["listed"] = len(attrs["shows"])
         attrs["total"] = len(shows)
         return attrs

@@ -67,13 +67,15 @@ max_matches: 3        # matches per tile (default 3)
 show_matches: true
 show_logos: true      # logos of the shows (Raw, SmackDown…); false = promotion logos only
 promotions: [wwe]     # optional: only these promotions
+shows: [wwe_raw]      # optional: only these shows
 kinds: [special]      # optional: weekly, tour, special
 tap_action: source    # optional: tapping a show opens it on TheSportsDB (default: nothing)
 entity: sensor.wrestling_wwe_upcoming_shows   # optional, see below
 ```
 
-Each tile shows the logo of the show (Raw, SmackDown, NXT…) with a small promotion badge next to
-the promotion's name, the day and bell time in your Home Assistant time zone (or
+Each tile uses the show's accent color when available and displays the show logo
+with a small promotion badge next to the promotion name. It also shows the day
+and bell time in your Home Assistant time zone (or
 "TIME TBA"), a countdown ("Bell in 2 days"), the venue and city, and the announced matches. When
 there are no matches it shows the announcement text instead. Shows without a logo of their own keep the promotion logo.
 Event artwork, when TheSportsDB has
@@ -81,8 +83,13 @@ some, shows as a faded background and a thumbnail. Major events get a gold tag.
 
 - The card finds the integration's sensors by their attributes, so renamed entities still work.
   By default it uses the combined `upcoming_shows` sensor. `entity` picks another one.
-- It lists at most as many shows as the sensor holds. That is 10 by default; raise
-  **Shows listed** in the integration options for more.
+- To make a Raw-only card, select **WWE Raw** under **Only these shows** and set
+  **Shows** to 1. Add a second card for SmackDown or select several shows in one
+  card. Other numbered series can be entered using their `show_key` from the
+  sensor attributes.
+- The regular list is capped by **Shows listed** in the integration options
+  (10 by default). A show-specific card can also use the next episode of a
+  series that falls outside that list.
 - **It never shows results.** It reads only the spoiler-safe fields, even when results are turned
   on, and cards that look like results stay hidden.
 - It works in sections dashboards (full width) and masonry ones, and on phones.
@@ -296,9 +303,8 @@ response_variable: ples
   show logos come from Wikimedia Commons, for: WWE Raw, SmackDown, NXT, Main Event and
   WrestleMania; AEW Dynamite; TNA iMPACT!. Others (AEW Collision, ROH, NJPW, Evolve, Saturday
   Night's Main Event…) have no current freely licensed logo there, and keep the promotion logo.
-  The logos are not copied into this repository: your browser loads them from
-  `commons.wikimedia.org`, as it loads artwork from TheSportsDB. When a show gets a new logo, the
-  list (`show_logos.py`) needs an update.
+  The Raw, SmackDown and NXT thumbnails ship with the integration. The other show
+  logos load from `commons.wikimedia.org`. The catalog is in `show_logos.py`.
 - English only for now.
 
 ## Troubleshooting

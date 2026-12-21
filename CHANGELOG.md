@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 (2026-12-21)
+
+- Filter each dashboard card by show series, with access to the next episode even when it falls outside the sensor's main list.
+- Bundle Raw, SmackDown and NXT artwork and use show-specific accents. Use league badges as fallbacks for all 14 supported promotions.
+
 ## 0.3.0 (2026-12-21)
 
 - Show logos: the card shows the logo of the show itself (WWE Raw, SmackDown, NXT, Main Event, WrestleMania; AEW Dynamite; TNA iMPACT!) with a small promotion badge beside the promotion name. Shows without a logo keep the promotion logo. New card option `show_logos` (on by default).

@@ -2,8 +2,8 @@
 
 TheSportsDB has one league per promotion, so it only has the promotion's
 logo. The logos of the shows themselves come from Wikimedia Commons, where
-each file has a license and an author. They are not copied into this
-repository: dashboards load them from Commons, at a standard thumbnail width.
+each file has a license and an author. The Raw, SmackDown and NXT thumbnails
+ship with the card. Dashboards load the other show logos from Commons.
 
 Curated on 2026-12-21 from Wikidata's "logo image" (P154) of each TV program,
 keeping the current logo (preferred rank or latest start date). An outdated
@@ -18,6 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 from urllib.parse import quote
+
+from .const import DOMAIN
 
 COMMONS_FILE_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/{file}?width={width}"
 COMMONS_PAGE_URL = "https://commons.wikimedia.org/wiki/File:{file}"
@@ -36,6 +38,8 @@ class ShowLogo:
     license: str
     license_url: str | None
     author: str
+    accent: str
+    bundled: bool = False
     # Normalized series names this logo is for (see normalize_series).
     series: tuple[str, ...] = ()
     # Or: a pattern on the show name (events that are not numbered series).
@@ -45,6 +49,11 @@ class ShowLogo:
     def url(self) -> str:
         """Thumbnail URL (Commons redirects it to the rendered PNG/JPEG)."""
         return COMMONS_FILE_URL.format(file=quote(self.file.replace(" ", "_")), width=LOGO_WIDTH)
+
+    @property
+    def local_url(self) -> str | None:
+        """Home Assistant path for the bundled copy, when available."""
+        return f"/{DOMAIN}_static/logos/{self.key}.png" if self.bundled else None
 
     @property
     def page(self) -> str:
@@ -71,7 +80,9 @@ SHOW_LOGOS: tuple[ShowLogo, ...] = (
         license="Public domain",
         license_url=None,
         author="WWE",
-        series=("raw",),
+        accent="#e11d2e",
+        bundled=True,
+        series=("raw", "monday night raw", "wwe raw", "wwe monday night raw"),
     ),
     ShowLogo(
         key="wwe_smackdown",
@@ -81,7 +92,14 @@ SHOW_LOGOS: tuple[ShowLogo, ...] = (
         license="Public domain",
         license_url=None,
         author="AJKelley",
-        series=("smackdown",),
+        accent="#2475e8",
+        bundled=True,
+        series=(
+            "smackdown",
+            "friday night smackdown",
+            "wwe smackdown",
+            "wwe friday night smackdown",
+        ),
     ),
     ShowLogo(
         key="wwe_nxt",
@@ -91,7 +109,9 @@ SHOW_LOGOS: tuple[ShowLogo, ...] = (
         license="Public domain",
         license_url=None,
         author="AJKelley",
-        series=("nxt",),
+        accent="#d4d4d8",
+        bundled=True,
+        series=("nxt", "wwe nxt"),
     ),
     ShowLogo(
         key="wwe_main_event",
@@ -101,7 +121,8 @@ SHOW_LOGOS: tuple[ShowLogo, ...] = (
         license="Public domain",
         license_url=None,
         author="WWE",
-        series=("main event",),
+        accent="#e33737",
+        series=("main event", "wwe main event"),
     ),
     ShowLogo(
         key="wwe_wrestlemania",
@@ -111,7 +132,8 @@ SHOW_LOGOS: tuple[ShowLogo, ...] = (
         license="CC BY-SA 3.0",
         license_url="https://creativecommons.org/licenses/by-sa/3.0",
         author="Selezen (English Wikipedia)",
-        name_pattern=r"^wrestlemania\b",
+        accent="#e5ad35",
+        name_pattern=r"^(?:wwe )?wrestlemania\b",
     ),
     ShowLogo(
         key="aew_dynamite",
@@ -121,7 +143,13 @@ SHOW_LOGOS: tuple[ShowLogo, ...] = (
         license="CC BY-SA 4.0",
         license_url="https://creativecommons.org/licenses/by-sa/4.0",
         author="Nakita Kelley",
-        series=("dynamite",),
+        accent="#e7ad34",
+        series=(
+            "dynamite",
+            "aew dynamite",
+            "wednesday night dynamite",
+            "aew wednesday night dynamite",
+        ),
     ),
     ShowLogo(
         key="tna_impact",
@@ -132,6 +160,7 @@ SHOW_LOGOS: tuple[ShowLogo, ...] = (
         license_url=None,
         author="DarkVoidPictures",
         # TheSportsDB writes "TNA iMPACT #1" and "TNA Thursday Night iMPACT #1".
+        accent="#e02d37",
         series=("tna impact", "tna thursday night impact", "impact"),
     ),
 )
@@ -157,10 +186,8 @@ _BY_NAME: tuple[tuple[str, re.Pattern[str], ShowLogo], ...] = tuple(
 
 def logo_for(promotion: str, series: str | None, name: str) -> ShowLogo | None:
     """The logo of a show, or None when it has none (use the promotion's)."""
-    if series:
-        logo = _BY_SERIES.get((promotion, normalize_series(series)))
-        if logo:
-            return logo
+    if logo := _BY_SERIES.get((promotion, normalize_series(series or name))):
+        return logo
     for owner, pattern, logo in _BY_NAME:
         if owner == promotion and pattern.search(name):
             return logo

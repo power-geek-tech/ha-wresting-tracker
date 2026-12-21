@@ -21,6 +21,7 @@ from custom_components.wrestling_events.const import (
     CONF_HIDDEN_SERIES,
     CONF_HORIZON_DAYS,
     CONF_KINDS,
+    CONF_MAX_LISTED,
     CONF_PROMOTIONS,
     CONF_SHOW_RESULTS,
     DOMAIN,
@@ -127,6 +128,22 @@ async def test_entities_and_states(hass: HomeAssistant, entry: MockConfigEntry) 
     assert status.state == "ok"
     assert status.attributes["days_total"] == 26
     assert status.attributes["premium_key"] is False
+
+
+async def test_next_episode_survives_the_sensor_list_limit(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    """A card can still select NXT or SmackDown when only Raw fits the list."""
+    coordinator = entry.runtime_data
+    with patch.object(type(coordinator), "options", {**coordinator.options, CONF_MAX_LISTED: 1}):
+        coordinator.async_set_updated_data(coordinator.data)
+    upcoming = hass.states.get("sensor.wrestling_wwe_upcoming_shows")
+    assert upcoming.attributes["listed"] == 1
+    assert upcoming.attributes["shows"][0]["show_key"] == "wwe_raw"
+    assert {key: show["name"] for key, show in upcoming.attributes["next_by_show"].items()} == {
+        "wwe_nxt": "NXT #869",
+        "wwe_smackdown": "SmackDown #1427",
+    }
 
 
 async def test_registry(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -314,6 +331,10 @@ async def test_card_is_served_and_loaded(
     assert response.status == 200
     body = await response.text()
     assert 'customElements.define("wrestling-events-card"' in body
+    for show in ("wwe_raw", "wwe_smackdown", "wwe_nxt"):
+        logo = await client.get(f"/wrestling_events_static/logos/{show}.png")
+        assert logo.status == 200
+        assert logo.content_type == "image/png"
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert not [u for u in hass.data[DATA_EXTRA_MODULE_URL].urls if "wrestling" in u]
