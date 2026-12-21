@@ -59,6 +59,7 @@ async def entry(hass: HomeAssistant, api: AiohttpClientMocker, freezer: FrozenDa
     freezer.move_to("2026-12-20T17:00:00+00:00")
     entry = MockConfigEntry(
         domain=DOMAIN,
+        title="Wrestling Events",
         data={CONF_API_KEY: ""},
         options={
             CONF_PROMOTIONS: ["wwe", "aew"],
@@ -95,7 +96,8 @@ def _all_state_text(hass: HomeAssistant) -> str:
 
 async def test_entities_and_states(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """Entity ids, states and the main attributes."""
-    wwe = hass.states.get("sensor.wrestling_wwe_next_show")
+    assert entry.title == "Wrestling Tracker"
+    wwe = hass.states.get("sensor.wrestling_tracker_wwe_next_show")
     assert wwe is not None
     assert wwe.state == "RAW #1753"
     show = wwe.attributes["show"]
@@ -109,12 +111,12 @@ async def test_entities_and_states(hass: HomeAssistant, entry: MockConfigEntry) 
     assert wwe.attributes["spoiler_protection"] is True
 
     # Untimed next show: the start sensor is unknown, not a made-up midnight.
-    assert hass.states.get("sensor.wrestling_wwe_next_show_start").state == "unknown"
-    aew_start = hass.states.get("sensor.wrestling_aew_next_show_start")
+    assert hass.states.get("sensor.wrestling_tracker_wwe_next_show_start").state == "unknown"
+    aew_start = hass.states.get("sensor.wrestling_tracker_aew_next_show_start")
     assert aew_start.state == "2026-12-24T01:00:00+00:00"
     assert aew_start.attributes["time_confirmed"] is True
 
-    upcoming = hass.states.get("sensor.wrestling_wwe_upcoming_shows")
+    upcoming = hass.states.get("sensor.wrestling_tracker_wwe_upcoming_shows")
     assert upcoming.state == "5"
     assert [s["name"] for s in upcoming.attributes["shows"]] == [
         "RAW #1753",
@@ -123,10 +125,10 @@ async def test_entities_and_states(hass: HomeAssistant, entry: MockConfigEntry) 
         "RAW #1753",  # TheSportsDB has two "RAW #1753" (Dec 21 and 28): kept as is
         "NXT #870",
     ]
-    assert hass.states.get("sensor.wrestling_events_upcoming_shows").state == "7"
-    assert hass.states.get("sensor.wrestling_events_next_show").state == "RAW #1753"
+    assert hass.states.get("sensor.wrestling_tracker_upcoming_shows").state == "7"
+    assert hass.states.get("sensor.wrestling_tracker_next_show").state == "RAW #1753"
 
-    status = hass.states.get("sensor.wrestling_events_data_status")
+    status = hass.states.get("sensor.wrestling_tracker_data_status")
     assert status.state == "ok"
     assert status.attributes["days_total"] == 26
     assert status.attributes["premium_key"] is False
@@ -139,7 +141,7 @@ async def test_next_episode_survives_the_sensor_list_limit(
     coordinator = entry.runtime_data
     with patch.object(type(coordinator), "options", {**coordinator.options, CONF_MAX_LISTED: 1}):
         coordinator.async_set_updated_data(coordinator.data)
-    upcoming = hass.states.get("sensor.wrestling_wwe_upcoming_shows")
+    upcoming = hass.states.get("sensor.wrestling_tracker_wwe_upcoming_shows")
     assert upcoming.attributes["listed"] == 1
     assert upcoming.attributes["shows"][0]["show_key"] == "wwe_raw"
     assert {key: show["name"] for key, show in upcoming.attributes["next_by_show"].items()} == {
@@ -151,12 +153,18 @@ async def test_next_episode_survives_the_sensor_list_limit(
 async def test_registry(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """One device per promotion plus the combined one; combined calendar disabled."""
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
-    assert sorted(d.name for d in devices) == ["Wrestling AEW", "Wrestling Events", "Wrestling WWE"]
+    assert sorted(d.name for d in devices) == [
+        "Wrestling Tracker",
+        "Wrestling Tracker AEW",
+        "Wrestling Tracker WWE",
+    ]
     registry = er.async_get(hass)
-    combined = registry.async_get("calendar.wrestling_events_shows")
+    combined = registry.async_get("calendar.wrestling_tracker_shows")
     assert combined is not None and combined.disabled
-    assert registry.async_get("calendar.wrestling_wwe_shows").disabled_by is None
-    assert registry.async_get("sensor.wrestling_events_data_status").entity_category == "diagnostic"
+    assert registry.async_get("calendar.wrestling_tracker_wwe_shows").disabled_by is None
+    assert (
+        registry.async_get("sensor.wrestling_tracker_data_status").entity_category == "diagnostic"
+    )
 
 
 async def test_no_spoilers_anywhere(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -167,7 +175,7 @@ async def test_no_spoilers_anywhere(hass: HomeAssistant, entry: MockConfigEntry)
     events = await hass.services.async_call(
         "calendar",
         "get_events",
-        {"entity_id": "calendar.wrestling_wwe_shows", "duration": {"days": 14}},
+        {"entity_id": "calendar.wrestling_tracker_wwe_shows", "duration": {"days": 14}},
         blocking=True,
         return_response=True,
     )
@@ -176,25 +184,28 @@ async def test_no_spoilers_anywhere(hass: HomeAssistant, entry: MockConfigEntry)
 
 async def test_calendar_events(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """Timed shows have an estimated end; untimed ones are all-day."""
-    state = hass.states.get("calendar.wrestling_aew_shows")
+    state = hass.states.get("calendar.wrestling_tracker_aew_shows")
     assert state.state == "off"
     assert state.attributes["message"] == "AEW – Collision #176 Holiday Bash"
     response = await hass.services.async_call(
         "calendar",
         "get_events",
         {
-            "entity_id": ["calendar.wrestling_wwe_shows", "calendar.wrestling_aew_shows"],
+            "entity_id": [
+                "calendar.wrestling_tracker_wwe_shows",
+                "calendar.wrestling_tracker_aew_shows",
+            ],
             "start_date_time": "2026-12-20T00:00:00-05:00",
             "duration": {"days": 10},
         },
         blocking=True,
         return_response=True,
     )
-    aew = response["calendar.wrestling_aew_shows"]["events"]
+    aew = response["calendar.wrestling_tracker_aew_shows"]["events"]
     assert aew[0]["start"] == "2026-12-23T20:00:00-05:00"
     assert aew[0]["end"] == "2026-12-23T22:00:00-05:00"
     assert aew[0]["location"] == "Wintrust Arena, Chicago, IL, United States"
-    wwe = response["calendar.wrestling_wwe_shows"]["events"]
+    wwe = response["calendar.wrestling_tracker_wwe_shows"]["events"]
     raw = wwe[0]
     assert raw["summary"] == "WWE – RAW #1753"
     assert raw["start"] == "2026-12-21"
@@ -260,15 +271,15 @@ async def test_options_change_reloads_and_filters(
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
     # Reloaded from the cache: no request needed to show the filtered list.
-    assert hass.states.get("sensor.wrestling_aew_next_show") is None
-    upcoming = hass.states.get("sensor.wrestling_wwe_upcoming_shows")
+    assert hass.states.get("sensor.wrestling_tracker_aew_next_show") is None
+    upcoming = hass.states.get("sensor.wrestling_tracker_wwe_upcoming_shows")
     assert [s["name"] for s in upcoming.attributes["shows"]] == [
         "RAW #1753",
         "SmackDown #1427",
         "RAW #1753",
     ]
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
-    assert "Wrestling AEW" not in {d.name for d in devices}
+    assert "Wrestling Tracker AEW" not in {d.name for d in devices}
 
 
 async def test_cache_survives_api_outage(
@@ -281,7 +292,7 @@ async def test_cache_survives_api_outage(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert api.call_count == 0
-    assert hass.states.get("sensor.wrestling_wwe_next_show").state == "RAW #1753"
+    assert hass.states.get("sensor.wrestling_tracker_wwe_next_show").state == "RAW #1753"
     assert await entry.runtime_data.async_run_due() == 0  # nothing due yet
 
 
@@ -292,7 +303,7 @@ async def test_shows_move_on_with_time(
     freezer.move_to("2026-12-22T06:00:00+00:00")  # Dec 22, 01:00 in New York
     entry.runtime_data.async_tick()
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.wrestling_wwe_next_show").state == "NXT #869"
+    assert hass.states.get("sensor.wrestling_tracker_wwe_next_show").state == "NXT #869"
 
 
 async def test_diagnostics_redact_key(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -348,14 +359,14 @@ async def test_logo_entities_work_without_upcoming_shows(
     """The promotion device exposes both image types even with an empty schedule."""
     coordinator = entry.runtime_data
     coordinator.async_set_updated_data(replace(coordinator.data, shows=()))
-    upcoming = hass.states.get("sensor.wrestling_wwe_next_show")
+    upcoming = hass.states.get("sensor.wrestling_tracker_wwe_next_show")
     assert upcoming.attributes["show"] is None
     badge = "https://r2.thesportsdb.com/images/media/league/badge/ywtxyv1453504109.png"
     assert upcoming.attributes["promotion_logo"] == badge
 
     registry = er.async_get(hass)
-    company_id = "image.wrestling_wwe_company_logo"
-    raw_id = "image.wrestling_wwe_raw_logo"
+    company_id = "image.wrestling_tracker_wwe_company_logo"
+    raw_id = "image.wrestling_tracker_wwe_raw_logo"
     assert registry.async_get(company_id).device_id == registry.async_get(raw_id).device_id
     assert registry.async_get(raw_id).device_id == registry.async_get(upcoming.entity_id).device_id
     assert hass.states.get(company_id).attributes["role"] == "promotion_logo"

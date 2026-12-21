@@ -1,4 +1,4 @@
-"""Config flow of Wrestling Events: UI setup, options, reauth, reconfigure."""
+"""Config flow of Wrestling Tracker: UI setup, options, reauth, reconfigure."""
 
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ from .const import (
     CONF_PROMOTIONS,
     CONF_REQUEST_INTERVAL,
     CONF_SHOW_RESULTS,
+    CONFIG_ENTRY_MINOR_VERSION,
     DEFAULT_FAR_REFRESH_HOURS,
     DEFAULT_HORIZON_DAYS,
     DEFAULT_KINDS,
@@ -59,6 +60,7 @@ from .const import (
     KINDS,
     MIN_FAR_REFRESH_HOURS,
     MIN_NEAR_REFRESH_HOURS,
+    NAME,
     PREMIUM_MIN_REQUEST_INTERVAL,
 )
 from .promotions import PROMOTIONS, promotion_by_key
@@ -118,6 +120,7 @@ class WrestlingEventsConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle the setup."""
 
     VERSION = 1
+    MINOR_VERSION = CONFIG_ENTRY_MINOR_VERSION
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """The first (and only) setup step."""
@@ -136,7 +139,7 @@ class WrestlingEventsConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = error
             else:
                 return self.async_create_entry(
-                    title="Wrestling Events",
+                    title=NAME,
                     data={CONF_API_KEY: api_key},
                     options={
                         CONF_PROMOTIONS: promotions,

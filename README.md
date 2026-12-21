@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/icon.svg" width="128" alt="Wrestling Events icon: a gold championship belt">
+  <img src="docs/assets/icon.svg" width="128" alt="Wrestling Tracker icon: a gold championship belt">
 </p>
 
-# Wrestling Events for Home Assistant
+# Wrestling Tracker for Home Assistant
 
 A Home Assistant custom integration that tracks **upcoming professional wrestling shows**: WWE
 (Raw, SmackDown, NXT, premium live events and specials), AEW, TNA, NJPW, ROH and nine other
@@ -17,27 +17,27 @@ sports database. **No account or API key is needed.** A premium TheSportsDB key 
 
 ## What you get
 
-For each promotion you follow (device **Wrestling WWE**, **Wrestling AEW**, …):
+For each promotion you follow (device **Wrestling Tracker WWE**, **Wrestling Tracker AEW**, …):
 
 | Entity                                    | State                                    |
 | ----------------------------------------- | ---------------------------------------- |
-| `calendar.wrestling_wwe_shows`            | One event per show; all-day when the time isn't known |
-| `sensor.wrestling_wwe_next_show`          | Name of the next show; details, card and artwork in attributes |
-| `sensor.wrestling_wwe_next_show_start`    | Start time (timestamp), `unknown` until the time is announced |
-| `sensor.wrestling_wwe_upcoming_shows`     | Number of upcoming shows; the list in the `shows` attribute |
+| `calendar.wrestling_tracker_wwe_shows`            | One event per show; all-day when the time isn't known |
+| `sensor.wrestling_tracker_wwe_next_show`          | Name of the next show; details, card and artwork in attributes |
+| `sensor.wrestling_tracker_wwe_next_show_start`    | Start time (timestamp), `unknown` until the time is announced |
+| `sensor.wrestling_tracker_wwe_upcoming_shows`     | Number of upcoming shows; the list in the `shows` attribute |
 
-The **Wrestling Events** device covers every followed promotion:
+The **Wrestling Tracker** device covers every followed promotion:
 
 | Entity                                    | State                                    |
 | ----------------------------------------- | ---------------------------------------- |
-| `sensor.wrestling_events_next_show`       | Next show of any followed promotion      |
-| `sensor.wrestling_events_next_show_start` | Its start time                           |
-| `sensor.wrestling_events_upcoming_shows`  | All upcoming shows                       |
-| `sensor.wrestling_events_data_status`     | `ok`, `loading`, `rate_limited`, `error` or `invalid_key` (diagnostic) |
-| `calendar.wrestling_events_shows`         | Every promotion in one calendar (**disabled by default**, so shows aren't listed twice) |
+| `sensor.wrestling_tracker_next_show`       | Next show of any followed promotion      |
+| `sensor.wrestling_tracker_next_show_start` | Its start time                           |
+| `sensor.wrestling_tracker_upcoming_shows`  | All upcoming shows                       |
+| `sensor.wrestling_tracker_data_status`     | `ok`, `loading`, `rate_limited`, `error` or `invalid_key` (diagnostic) |
+| `calendar.wrestling_tracker_shows`         | Every promotion in one calendar (**disabled by default**, so shows aren't listed twice) |
 
-These are the default entity IDs. Home Assistant may add a suffix if the IDs are already taken,
-and you can rename them.
+These are the default entity IDs for new installs. Existing installations keep their entity IDs
+after updating. Home Assistant may add a suffix if an ID is already taken.
 
 Actions:
 
@@ -53,15 +53,15 @@ hard-coded IDs are documented in [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md).
 The integration comes with a dashboard card. Installing the integration installs the card, so
 there is no separate download or dashboard resource to add.
 
-![The Wrestling Events card: four shows with show logos (Raw, NXT, Dynamite) and promotion badges, day and bell time, countdown, venue and announced matches](docs/assets/card.webp)
+![The Wrestling Tracker card: four shows with show logos (Raw, NXT, Dynamite) and promotion badges, day and bell time, countdown, venue and announced matches](docs/assets/card.webp)
 
 *Real data from 2026-12-20. Upcoming WWE TV episodes had no start time or artwork on TheSportsDB yet.*
 
 To add it to a regular Home Assistant dashboard:
 
-1. Install Wrestling Events and add it under **Settings → Devices & services → Add integration**.
+1. Install Wrestling Tracker and add it under **Settings → Devices & services → Add integration**.
 2. Open the dashboard and select **Edit dashboard → Add card**.
-3. Search for **Wrestling Events** and select the custom card. Choose the promotions
+3. Search for **Wrestling Tracker** and select the custom card. Choose the promotions
    or shows you want, then save.
 
 If the picker only shows built-in cards, restart Home Assistant after installing or
@@ -113,28 +113,28 @@ some, shows as a faded background and a thumbnail. Major events get a gold tag.
 ### PG Dash Next
 
 The Sports page in [PG Dash Next](https://github.com/power-geek-tech/pg-dash-next)
-reads Wrestling Events automatically. Update to PG Dash Next 2.49.1 and
-Wrestling Events 0.4.1 or newer to see company logos even when there are no
+reads Wrestling Tracker automatically. Update to PG Dash Next 2.49.1 and
+Wrestling Tracker 0.4.1 or newer to see company logos even when there are no
 upcoming episodes, and show logos and colors alongside the company badge.
-On a regular Home Assistant dashboard, use the **Wrestling Events** custom card
+On a regular Home Assistant dashboard, use the **Wrestling Tracker** custom card
 above for the wrestling schedule or for individual shows.
 
 ### Logo image entities
 
-Open **Settings → Devices & services → Wrestling Events** and select a promotion
-device such as **Wrestling WWE**. Each followed promotion has a **Company Logo**
+Open **Settings → Devices & services → Wrestling Tracker** and select a promotion
+device such as **Wrestling Tracker WWE**. Each followed promotion has a **Company Logo**
 image entity. Shows with cataloged artwork have their own image entities on
 that same device, such as **Raw Logo**, **SmackDown Logo**, and **NXT Logo**.
 These images are available even before the schedule loads.
 
 Use an image entity in a built-in **Picture Entity** card to display just the
-logo. For example, select **Wrestling WWE Raw Logo** or use
-`image.wrestling_wwe_raw_logo` in YAML. Check the promotion's device for the
+logo. For example, select **Wrestling Tracker WWE Raw Logo** or use
+`image.wrestling_tracker_wwe_raw_logo` in YAML. Check the promotion's device for the
 actual entity ID if you've renamed it.
 
 ```yaml
 type: picture-entity
-entity: image.wrestling_wwe_raw_logo
+entity: image.wrestling_tracker_wwe_raw_logo
 show_state: false
 ```
 
@@ -155,8 +155,8 @@ Or, as an administrator:
    GitHub account if asked (it only reads public data).
 2. Select **Add from link**, enter `https://github.com/power-geek-tech/ha-wrestling-events` and choose
    the type **Integration**.
-3. Open **Wrestling Events** and select **Install**.
-4. Go to **Settings → Devices & services → Add integration** and search for **Wrestling Events**.
+3. Open **Wrestling Tracker** and select **Install**.
+4. Go to **Settings → Devices & services → Add integration** and search for **Wrestling Tracker**.
    An integration with a config flow loads without a restart on its first install. Updates need
    a restart, and the Marketplace offers one.
 
@@ -164,8 +164,8 @@ Or, as an administrator:
 
 1. **HACS → ⋮ → Custom repositories**. Add `https://github.com/power-geek-tech/ha-wrestling-events`,
    type **Integration**.
-2. Download **Wrestling Events**, then restart Home Assistant.
-3. **Settings → Devices & services → Add integration → Wrestling Events**.
+2. Download **Wrestling Tracker**, then restart Home Assistant.
+3. **Settings → Devices & services → Add integration → Wrestling Tracker**.
 
 ### Manual
 
@@ -186,7 +186,7 @@ Setup asks for:
 
 Setup makes one real request to check the connection and the key.
 
-**Options** (Settings → Devices & services → Wrestling Events → Configure):
+**Options** (Settings → Devices & services → Wrestling Tracker → Configure):
 
 | Option                   | Default | Notes |
 | ------------------------ | ------- | ----- |
@@ -265,7 +265,7 @@ automation:
   - alias: "WWE card announced"
     triggers:
       - trigger: state
-        entity_id: sensor.wrestling_wwe_next_show
+        entity_id: sensor.wrestling_tracker_wwe_next_show
         attribute: show
     conditions:
       - condition: template
@@ -291,7 +291,7 @@ automation:
       - trigger: calendar
         event: start
         offset: "-0:10:0"
-        entity_id: calendar.wrestling_wwe_shows
+        entity_id: calendar.wrestling_tracker_wwe_shows
     conditions:
       - condition: template
         value_template: "{{ not trigger.calendar_event.all_day }}"
@@ -306,7 +306,7 @@ Markdown card listing the next shows:
 ```yaml
 type: markdown
 content: >
-  {% for s in state_attr('sensor.wrestling_events_upcoming_shows', 'shows') or [] %}
+  {% for s in state_attr('sensor.wrestling_tracker_upcoming_shows', 'shows') or [] %}
   **{{ s.promotion_name }} – {{ s.name }}** · {{ s.date }}
   {{- ' ' ~ as_datetime(s.start_local).strftime('%H:%M') if s.time_confirmed else ' · time TBA' }}
   {{ s.location or '' }}{% if s.match_count %} · {{ s.match_count }} matches{% endif %}
@@ -353,7 +353,7 @@ response_variable: ples
 
 | Symptom | What to do |
 | ------- | ---------- |
-| Everything `unknown` right after setup | Normal during the first read. Check `sensor.wrestling_events_data_status`: `loading` with `days_pending` going down. |
+| Everything `unknown` right after setup | Normal during the first read. Check `sensor.wrestling_tracker_data_status`: `loading` with `days_pending` going down. |
 | Status `rate_limited` | The shared free key is busy. The integration waits 15 minutes and goes on by itself. Don't lower the request spacing. |
 | Status `error` | See its `last_error` attribute. Cached shows stay. The day is retried after 15 minutes. |
 | Status `invalid_key` | A repair/reauth notification asks for a new key; leave it empty for the free key. |
@@ -369,7 +369,7 @@ logger:
     custom_components.wrestling_events: debug
 ```
 
-Diagnostics (Settings → Devices & services → Wrestling Events → ⋮ → Download diagnostics) include
+Diagnostics (Settings → Devices & services → Wrestling Tracker → ⋮ → Download diagnostics) include
 the status and cached shows, never the API key and never results.
 
 ## Development

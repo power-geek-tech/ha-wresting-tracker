@@ -74,7 +74,7 @@
   <!-- sheen -->
   <path d="M158 52 L256 14 L300 31 Q200 70 140 170 L120 200 L120 108 Q120 68 158 52 Z" fill="#ffffff" opacity="0.18"/>
   </svg>
-  <text x="490" y="292" font-family="Noto Sans" font-weight="800" font-size="80" fill="#ffffff">Wrestling Events</text>
+  <text x="490" y="292" font-family="Noto Sans" font-weight="800" font-size="80" fill="#ffffff">Wrestling Tracker</text>
   <text x="494" y="356" font-family="Noto Sans" font-weight="500" font-size="36" fill="#f2c94c">for Home Assistant</text>
   <text x="494" y="436" font-family="Noto Sans" font-size="27" fill="#a8adbd">Upcoming shows, match cards and calendars</text>
   <text x="494" y="476" font-family="Noto Sans" font-size="27" fill="#a8adbd">WWE · AEW · TNA · NJPW · ROH and more · spoiler-safe</text>

@@ -1,6 +1,6 @@
 {
   "domain": "wrestling_events",
-  "name": "Wrestling Events",
+  "name": "Wrestling Tracker",
   "categories": ["productivity_information.calendars_todos", "media_entertainment.tv_streaming"],
   "codeowners": ["@power-geek-tech"],
   "config_flow": true,
@@ -12,5 +12,5 @@
   "issue_tracker": "https://github.com/power-geek-tech/ha-wrestling-events/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.4.1"
+  "version": "0.4.2"
 }

@@ -1,4 +1,4 @@
-"""Calendars of Wrestling Events: one per followed promotion, plus a combined one."""
+"""Calendars of Wrestling Tracker: one per followed promotion, plus a combined one."""
 
 from __future__ import annotations
 

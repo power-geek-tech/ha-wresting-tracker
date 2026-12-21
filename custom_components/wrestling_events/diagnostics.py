@@ -1,4 +1,4 @@
-"""Diagnostics of Wrestling Events (the API key is redacted)."""
+"""Diagnostics of Wrestling Tracker (the API key is redacted)."""
 
 from __future__ import annotations
 

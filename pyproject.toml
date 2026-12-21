@@ -1,6 +1,6 @@
 [project]
-name = "ha-wrestling-events"
-version = "0.1.0"
+name = "wrestling-tracker"
+version = "0.4.2"
 description = "Home Assistant custom integration for professional wrestling shows (TheSportsDB)"
 requires-python = ">=3.14"
 license = "Apache-2.0"

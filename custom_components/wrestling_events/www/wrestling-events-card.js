@@ -1,7 +1,7 @@
 /*
- * Wrestling Events card for Home Assistant.
+ * Wrestling Tracker card for Home Assistant.
  *
- * Shows the upcoming wrestling shows of the Wrestling Events integration as
+ * Shows the upcoming wrestling shows of the Wrestling Tracker integration as
  * glassy dark tiles: promotion logo, day and bell time, countdown, venue and
  * the announced matches. It reads the integration's sensors by their
  * attributes (docs/DATA_CONTRACT.md), never by hard-coded entity IDs, and it
@@ -10,7 +10,7 @@
  * Served by the integration itself (no separate install). No dependencies.
  */
 
-const CARD_VERSION = "0.4.1";
+const CARD_VERSION = "0.4.2";
 const SCHEMA = 1;
 
 // Accent colours per promotion (tint of the glow and the divider).
@@ -369,7 +369,7 @@ class WrestlingEventsCard extends HTMLElement {
     if (!this._hass) {
       body = "";
     } else if (!sources.length) {
-      body = `<div class="empty">No Wrestling Events sensors found.<br>Set up the Wrestling Events integration first.</div>`;
+      body = `<div class="empty">No Wrestling Tracker sensors found.<br>Set up the Wrestling Tracker integration first.</div>`;
     } else if (!shows.length) {
       const status = Object.values(this._hass.states).find(
         (s) => s.attributes?.wrestling_events_schema === SCHEMA && s.attributes?.role === "status",
@@ -389,10 +389,10 @@ if (!customElements.get("wrestling-events-card")) {
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "wrestling-events-card",
-    name: "Wrestling Events",
+    name: "Wrestling Tracker",
     description: "Upcoming WWE Raw, SmackDown, NXT, AEW and other wrestling shows with logos, countdowns and matches.",
     preview: true,
     documentationURL: "https://github.com/power-geek-tech/ha-wrestling-events",
   });
-  console.info(`%c WRESTLING-EVENTS-CARD %c ${CARD_VERSION} `, "color:#111;background:#f2c94c;font-weight:700", "color:#f2c94c;background:#111");
+  console.info(`%c WRESTLING TRACKER %c ${CARD_VERSION} `, "color:#111;background:#f2c94c;font-weight:700", "color:#f2c94c;background:#111");
 }

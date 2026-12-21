@@ -1,4 +1,4 @@
-"""Base entity of Wrestling Events."""
+"""Base entity of Wrestling Tracker."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import ATTRIBUTION, DOMAIN, SCHEMA_VERSION
+from .const import ATTRIBUTION, DOMAIN, NAME, SCHEMA_VERSION
 from .coordinator import WrestlingEventsCoordinator
 from .models import Filters, Show, upcoming
 from .promotions import promotion_by_key
@@ -22,7 +22,7 @@ def wrestling_device_info(entry_id: str, scope: str) -> DeviceInfo:
     promotion = promotion_by_key(scope)
     return DeviceInfo(
         identifiers={(DOMAIN, f"{entry_id}_{scope}")},
-        name=f"Wrestling {promotion.name}" if promotion else "Wrestling Events",
+        name=f"{NAME} {promotion.name}" if promotion else NAME,
         manufacturer="TheSportsDB",
         model=promotion.full_name if promotion else "All followed promotions",
         entry_type=DeviceEntryType.SERVICE,

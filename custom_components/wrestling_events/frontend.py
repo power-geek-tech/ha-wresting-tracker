@@ -1,4 +1,4 @@
-"""Serve the Wrestling Events dashboard card.
+"""Serve the Wrestling Tracker dashboard card.
 
 The card ships inside the integration (www/), so installing the integration
 installs the card: no separate dashboard resource. This follows the

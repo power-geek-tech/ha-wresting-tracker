@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- Renamed the integration and dashboard card to **Wrestling Tracker**. Existing installs keep their entity IDs, service names and dashboard configuration.
+
 ## 0.4.1
 
 - Add company and show image entities to promotion devices. Company logos are available even when the schedule is empty.

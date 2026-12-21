@@ -1,4 +1,4 @@
-"""Actions of Wrestling Events."""
+"""Actions of Wrestling Tracker."""
 
 from __future__ import annotations
 

@@ -1,1 +1,1 @@
-"""Tests of Wrestling Events."""
+"""Tests of Wrestling Tracker."""

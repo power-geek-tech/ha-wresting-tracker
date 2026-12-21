@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Wrestling Events",
+        "title": "Wrestling Tracker",
         "description": "Follow professional wrestling shows from TheSportsDB, a community-maintained sports database. Without a key, the shared free key is used: it is slow (one request every 7 seconds) and reads at most 30 days ahead.",
         "data": {
           "promotions": "Promotions",
@@ -37,8 +37,8 @@
       "horizon_needs_premium": "More than 30 days ahead needs a premium API key."
     },
     "abort": {
-      "already_configured": "Wrestling Events is already set up. Use its options to change the promotions.",
-      "single_instance_allowed": "Wrestling Events is already set up. Use its options to change the promotions.",
+      "already_configured": "Wrestling Tracker is already set up. Use its options to change the promotions.",
+      "single_instance_allowed": "Wrestling Tracker is already set up. Use its options to change the promotions.",
       "reauth_successful": "The API key was updated.",
       "reconfigure_successful": "The API key was updated."
     }
@@ -46,7 +46,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Wrestling Events options",
+        "title": "Wrestling Tracker options",
         "data": {
           "promotions": "Promotions",
           "kinds": "Kinds of shows",
@@ -116,7 +116,7 @@
     }
   },
   "exceptions": {
-    "not_loaded": { "message": "Wrestling Events is not set up or not loaded." },
+    "not_loaded": { "message": "Wrestling Tracker is not set up or not loaded." },
     "not_followed": { "message": "These promotions are not followed: {promotions}. Add them in the integration options." }
   },
   "services": {

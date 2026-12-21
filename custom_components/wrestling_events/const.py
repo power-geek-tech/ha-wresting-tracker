@@ -1,4 +1,4 @@
-"""Constants for the Wrestling Events integration."""
+"""Constants for the Wrestling Tracker integration."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "wrestling_events"
+NAME: Final = "Wrestling Tracker"
+CONFIG_ENTRY_MINOR_VERSION: Final = 2
 ATTRIBUTION: Final = "Data provided by TheSportsDB (https://www.thesportsdb.com)"
 
 # Version of the attribute contract documented in docs/DATA_CONTRACT.md.

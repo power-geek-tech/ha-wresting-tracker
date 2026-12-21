@@ -1,4 +1,4 @@
-"""The Wrestling Events integration.
+"""The Wrestling Tracker integration.
 
 Tracks upcoming professional wrestling shows (WWE, AEW, TNA, NJPW, ROH and
 more) from TheSportsDB and exposes them as calendars and sensors.
@@ -13,7 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
 from .api import SportsDbClient
-from .const import CONF_API_KEY, CONF_REQUEST_INTERVAL, DOMAIN
+from .const import CONF_API_KEY, CONF_REQUEST_INTERVAL, CONFIG_ENTRY_MINOR_VERSION, DOMAIN, NAME
 from .coordinator import WrestlingConfigEntry, WrestlingEventsCoordinator
 from .frontend import async_add_card, async_register_static, async_remove_card
 from .services import async_setup_services
@@ -31,7 +31,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WrestlingConfigEntry) -> bool:
-    """Set up Wrestling Events from a config entry."""
+    """Set up Wrestling Tracker from a config entry."""
     options = {**entry.data, **entry.options}
     client = SportsDbClient(
         async_get_clientsession(hass),
@@ -51,6 +51,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: WrestlingConfigEntry) ->
     entry.async_create_background_task(
         hass, coordinator.async_scan_forever(), f"{DOMAIN} scan {entry.entry_id}"
     )
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: WrestlingConfigEntry) -> bool:
+    """Update the stock entry title while preserving user-assigned names."""
+    if entry.minor_version < CONFIG_ENTRY_MINOR_VERSION:
+        title = NAME if entry.title == "Wrestling Events" else entry.title
+        hass.config_entries.async_update_entry(
+            entry, title=title, minor_version=CONFIG_ENTRY_MINOR_VERSION
+        )
     return True
 
 
