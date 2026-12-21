@@ -17,6 +17,19 @@ from .promotions import promotion_by_key
 SCOPE_ALL = "all"
 
 
+def wrestling_device_info(entry_id: str, scope: str) -> DeviceInfo:
+    """Use one device for the sensors and images of each promotion."""
+    promotion = promotion_by_key(scope)
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"{entry_id}_{scope}")},
+        name=f"Wrestling {promotion.name}" if promotion else "Wrestling Events",
+        manufacturer="TheSportsDB",
+        model=promotion.full_name if promotion else "All followed promotions",
+        entry_type=DeviceEntryType.SERVICE,
+        configuration_url="https://www.thesportsdb.com/sport/fighting",
+    )
+
+
 class WrestlingEntity(CoordinatorEntity[WrestlingEventsCoordinator]):
     """An entity of one promotion, or of every followed promotion (scope "all")."""
 
@@ -29,15 +42,7 @@ class WrestlingEntity(CoordinatorEntity[WrestlingEventsCoordinator]):
         entry_id = coordinator.config_entry.entry_id
         self.scope = scope
         self._attr_unique_id = f"{entry_id}_{scope}_{key}"
-        promotion = promotion_by_key(scope)
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"{entry_id}_{scope}")},
-            name=f"Wrestling {promotion.name}" if promotion else "Wrestling Events",
-            manufacturer="TheSportsDB",
-            model=promotion.full_name if promotion else "All followed promotions",
-            entry_type=DeviceEntryType.SERVICE,
-            configuration_url="https://www.thesportsdb.com/sport/fighting",
-        )
+        self._attr_device_info = wrestling_device_info(entry_id, scope)
 
     @property
     def tz(self) -> tzinfo:
@@ -67,11 +72,14 @@ class WrestlingEntity(CoordinatorEntity[WrestlingEventsCoordinator]):
         """Attributes every sensor carries (see docs/DATA_CONTRACT.md)."""
         now = dt_util.utcnow()
         status = self.coordinator.data.status
+        promotion = promotion_by_key(self.scope)
         return {
             "wrestling_events_schema": SCHEMA_VERSION,
             "role": role,
             "scope": self.scope,
             "promotion": None if self.scope == SCOPE_ALL else self.scope,
+            "promotion_name": promotion.name if promotion else None,
+            "promotion_logo": promotion.badge_url if promotion else None,
             "spoiler_protection": not self.coordinator.show_results,
             "data_stale": self.coordinator.is_stale(now),
             "last_success": status.last_success.isoformat() if status.last_success else None,

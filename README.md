@@ -57,7 +57,25 @@ there is no separate download or dashboard resource to add.
 
 *Real data from 2026-12-20. Upcoming WWE TV episodes had no start time or artwork on TheSportsDB yet.*
 
-Add it from the dashboard editor (**Add card → Wrestling Events**), or in YAML:
+To add it to a regular Home Assistant dashboard:
+
+1. Install Wrestling Events and add it under **Settings → Devices & services → Add integration**.
+2. Open the dashboard and select **Edit dashboard → Add card**.
+3. Search for **Wrestling Events** and select the custom card. Choose the promotions
+   or shows you want, then save.
+
+If the picker only shows built-in cards, restart Home Assistant after installing or
+updating the integration and reload the dashboard. You can also choose **Manual**
+in the card picker and paste this YAML for a single Raw card:
+
+```yaml
+type: custom:wrestling-events-card
+title: Monday Night Raw
+shows: [wwe_raw]
+max_shows: 1
+```
+
+To show the wider schedule, start with this configuration:
 
 ```yaml
 type: custom:wrestling-events-card
@@ -66,11 +84,7 @@ max_shows: 4          # tiles to show (default 4)
 max_matches: 3        # matches per tile (default 3)
 show_matches: true
 show_logos: true      # logos of the shows (Raw, SmackDown…); false = promotion logos only
-promotions: [wwe]     # optional: only these promotions
-shows: [wwe_raw]      # optional: only these shows
-kinds: [special]      # optional: weekly, tour, special
-tap_action: source    # optional: tapping a show opens it on TheSportsDB (default: nothing)
-entity: sensor.wrestling_wwe_upcoming_shows   # optional, see below
+tap_action: source    # optional: tapping a show opens it on TheSportsDB
 ```
 
 Each tile uses the show's accent color when available and displays the show logo
@@ -95,6 +109,34 @@ some, shows as a faded background and a thumbnail. Major events get a gold tag.
 - It works in sections dashboards (full width) and masonry ones, and on phones.
 - After updating the integration, refresh the browser (or clear the app's frontend cache) to get
   the new card version.
+
+### PG Dash Next
+
+The Sports page in [PG Dash Next](https://github.com/power-geek-tech/pg-dash-next)
+reads Wrestling Events automatically. Update to PG Dash Next 2.49.1 and
+Wrestling Events 0.4.1 or newer to see company logos even when there are no
+upcoming episodes, and show logos and colors alongside the company badge.
+On a regular Home Assistant dashboard, use the **Wrestling Events** custom card
+above for the wrestling schedule or for individual shows.
+
+### Logo image entities
+
+Open **Settings → Devices & services → Wrestling Events** and select a promotion
+device such as **Wrestling WWE**. Each followed promotion has a **Company Logo**
+image entity. Shows with cataloged artwork have their own image entities on
+that same device, such as **Raw Logo**, **SmackDown Logo**, and **NXT Logo**.
+These images are available even before the schedule loads.
+
+Use an image entity in a built-in **Picture Entity** card to display just the
+logo. For example, select **Wrestling WWE Raw Logo** or use
+`image.wrestling_wwe_raw_logo` in YAML. Check the promotion's device for the
+actual entity ID if you've renamed it.
+
+```yaml
+type: picture-entity
+entity: image.wrestling_wwe_raw_logo
+show_state: false
+```
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation

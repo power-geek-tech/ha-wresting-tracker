@@ -12,5 +12,5 @@
   "issue_tracker": "https://github.com/power-geek-tech/ha-wrestling-events/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.4.0"
+  "version": "0.4.1"
 }

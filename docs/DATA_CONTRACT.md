@@ -38,7 +38,13 @@ Do not match entity IDs: users can rename them. Instead:
    through `GET /api/calendars/<entity_id>`, so these show up there with no
    change to PG Dash.
 
-3. **Action (preferred for full lists).** `wrestling_events.get_shows` returns
+3. **Logo images.** Each `image.*` entity has `wrestling_events_schema`,
+   `promotion`, and a `role` of `promotion_logo` or `show_logo`. Show images
+   also carry `show_key` and `credit`. Read the current `entity_picture` from
+   the state for the Home Assistant proxy URL. Match these attributes so renamed
+   entities continue to work.
+
+4. **Action (preferred for full lists).** `wrestling_events.get_shows` returns
    the same show objects with no attribute size concerns. Over the WebSocket:
 
    ```json
@@ -63,6 +69,8 @@ Do not match entity IDs: users can rename them. Instead:
 | `role`                    | string          | see above                                           |
 | `scope`                   | string          | `all` or a promotion key                            |
 | `promotion`               | string/null     | promotion key, `null` for `all`                     |
+| `promotion_name`          | string/null     | promotion display name, independent of upcoming shows |
+| `promotion_logo`          | URL/null        | default company badge, independent of upcoming shows |
 | `spoiler_protection`      | bool            | `true` unless the user turned results on            |
 | `data_stale`              | bool            | no successful read for more than 2 days             |
 | `last_success`            | ISO string/null | last successful request to TheSportsDB              |

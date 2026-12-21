@@ -18,7 +18,7 @@ from .coordinator import WrestlingConfigEntry, WrestlingEventsCoordinator
 from .frontend import async_add_card, async_register_static, async_remove_card
 from .services import async_setup_services
 
-PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.IMAGE, Platform.SENSOR]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 

@@ -10,7 +10,7 @@
  * Served by the integration itself (no separate install). No dependencies.
  */
 
-const CARD_VERSION = "0.4.0";
+const CARD_VERSION = "0.4.1";
 const SCHEMA = 1;
 
 // Accent colours per promotion (tint of the glow and the divider).
@@ -390,7 +390,7 @@ if (!customElements.get("wrestling-events-card")) {
   window.customCards.push({
     type: "wrestling-events-card",
     name: "Wrestling Events",
-    description: "Upcoming wrestling shows with countdowns, venues and match cards.",
+    description: "Upcoming WWE Raw, SmackDown, NXT, AEW and other wrestling shows with logos, countdowns and matches.",
     preview: true,
     documentationURL: "https://github.com/power-geek-tech/ha-wrestling-events",
   });

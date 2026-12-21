@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Add company and show image entities to promotion devices. Company logos are available even when the schedule is empty.
+- Document the dashboard card picker, manual YAML, PG Dash Next, and logo-only cards.
+
 ## 0.4.0 (2026-12-21)
 
 - Filter each dashboard card by show series, with access to the next episode even when it falls outside the sensor's main list.

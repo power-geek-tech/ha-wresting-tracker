@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+import respx
 
 from custom_components.wrestling_events.api import BASE_URL
 from custom_components.wrestling_events.const import (
@@ -338,3 +340,35 @@ async def test_card_is_served_and_loaded(
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert not [u for u in hass.data[DATA_EXTRA_MODULE_URL].urls if "wrestling" in u]
+
+
+async def test_logo_entities_work_without_upcoming_shows(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_client
+) -> None:
+    """The promotion device exposes both image types even with an empty schedule."""
+    coordinator = entry.runtime_data
+    coordinator.async_set_updated_data(replace(coordinator.data, shows=()))
+    upcoming = hass.states.get("sensor.wrestling_wwe_next_show")
+    assert upcoming.attributes["show"] is None
+    badge = "https://r2.thesportsdb.com/images/media/league/badge/ywtxyv1453504109.png"
+    assert upcoming.attributes["promotion_logo"] == badge
+
+    registry = er.async_get(hass)
+    company_id = "image.wrestling_wwe_company_logo"
+    raw_id = "image.wrestling_wwe_raw_logo"
+    assert registry.async_get(company_id).device_id == registry.async_get(raw_id).device_id
+    assert registry.async_get(raw_id).device_id == registry.async_get(upcoming.entity_id).device_id
+    assert hass.states.get(company_id).attributes["role"] == "promotion_logo"
+    assert hass.states.get(raw_id).attributes["show_key"] == "wwe_raw"
+
+    client = await hass_client()
+    raw = await client.get(hass.states.get(raw_id).attributes["entity_picture"])
+    assert raw.status == 200
+    assert raw.content_type == "image/png"
+    data = await raw.read()
+    assert data.startswith(b"\x89PNG")
+    with respx.mock as mock:
+        mock.get(badge).respond(content=data, headers={"content-type": "image/png"})
+        company = await client.get(hass.states.get(company_id).attributes["entity_picture"])
+        assert company.status == 200
+        assert await company.read() == data
