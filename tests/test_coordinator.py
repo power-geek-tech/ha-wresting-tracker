@@ -284,6 +284,21 @@ async def test_old_shows_and_unfollowed_promotions_are_pruned(
     assert names == ["NXT #869", "NXT #870", "SmackDown #1427"]
 
 
+async def test_shorter_horizon_prunes_cached_future_shows(hass: HomeAssistant, setup) -> None:
+    """A previous scan cannot leave shows beyond the new scan window."""
+    coordinator, _ = await setup()
+    await coordinator.async_run_due()
+    assert any(show.name == "NXT #870" for show in coordinator.data.shows)
+    hass.config_entries.async_update_entry(
+        coordinator.config_entry,
+        options={**coordinator.config_entry.options, CONF_HORIZON_DAYS: 7},
+    )
+    await coordinator.async_run_due(max_jobs=0)
+    names = {show.name for show in coordinator.data.shows}
+    assert "NXT #870" not in names
+    assert "SmackDown #1427" in names
+
+
 async def test_background_loop_runs_and_wakes(setup) -> None:
     """The loop reads what is due, survives errors, and the refresh action wakes it."""
     coordinator, client = await setup()

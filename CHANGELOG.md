@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1
+
+- Keep postponed shows and venue cancellations visible on the dashboard while removing their old start times from calendars and next-show start sensors.
+- Recognize more result wording in match descriptions, including abbreviated finishes and pinfalls.
+- Find promotion-filtered shows beyond the combined sensor's list and report unavailable sensors and provider failures in the card.
+- Keep dates readable on narrow cards and preserve keyboard focus during countdown updates.
+- Drop cached shows outside the scan window when the schedule horizon is shortened.
+- Run the standalone dashboard preview from the same card module as Home Assistant.
+
 ## 0.5.0
 
 - Add optional regional viewing guides, U.S. broadcast times from TVmaze, and matching arena and ticket listings from SmackDownOnYou.

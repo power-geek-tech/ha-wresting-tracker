@@ -214,23 +214,31 @@ def test_results_heuristic() -> None:
     """Result wording is detected; stipulations are not."""
     assert looks_like_results("Singles Match\nKali Armstrong defeats Zaria")
     assert looks_like_results("Tag Team Match\nA & B defeat C & D (10:27)")
+    assert looks_like_results("Wrestler A def. Wrestler B")
+    assert looks_like_results("Wrestler A pinned Wrestler B")
+    assert looks_like_results("Wrestler A won via disqualification")
+    assert looks_like_results("Wrestler A wins the title")
+    assert looks_like_results("The match ended in a no contest")
     assert not looks_like_results("Submission Match\nA vs. B")
+    assert not looks_like_results("Wrestler A defends the title against Wrestler B")
     assert not looks_like_results(_show("day-wwe-2026-12-29.json").card)
 
 
-def test_card_with_results_is_hidden_by_spoiler_protection() -> None:
+@pytest.mark.parametrize("description", [None, "Wrestler A def. Wrestler B"])
+def test_card_with_results_is_hidden_by_spoiler_protection(description: str | None) -> None:
     """If a card was overwritten with results, it is hidden unless results are on."""
     raw = dict(events("day-wwe-2026-12-29.json")[0])
-    raw["strDescriptionEN"] = raw["strResult"]
+    raw["strDescriptionEN"] = description or raw["strResult"]
     show = normalize_event(raw)
     assert show is not None
     now = datetime(2026, 12, 20, 12, tzinfo=UTC)
     safe = show_payload(show, tz=NEW_YORK, now=now, show_results=False)
     assert safe["card"] is None
     assert safe["matches"] == []
+    assert safe["notes"] == []
     assert safe["card_hidden_spoiler"] is True
     assert "result" not in safe
-    assert "defeats" not in calendar_description(show, show_results=False)
+    assert raw["strDescriptionEN"] not in calendar_description(show, show_results=False)
     shown = show_payload(show, tz=NEW_YORK, now=now, show_results=True)
     assert shown["card"] is not None
     assert "result" in shown

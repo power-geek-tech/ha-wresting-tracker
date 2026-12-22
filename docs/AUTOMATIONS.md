@@ -25,6 +25,10 @@ The **Wrestling Tracker** device covers every followed promotion:
 
 These are the default entity IDs for new installs. Existing installations keep their entity IDs
 after updating. Home Assistant may add a suffix if an ID is already taken.
+Postponed shows and shows whose venue reports a cancellation or postponement stay visible in
+the dashboard schedule. Calendars and next-show start sensors skip them. Home Assistant can
+queue calendar triggers before a schedule change arrives. Use the timestamp sensor for
+reminders that should follow the latest start time.
 
 Actions:
 
@@ -57,19 +61,16 @@ automation:
           message: "{{ trigger.event.data.added_matches | join(', ') }}"
 ```
 
-Turn the TV on 10 minutes before any followed show (only shows with a known time):
+Turn the TV on 10 minutes before the next WWE show with an announced start time:
 
 ```yaml
 automation:
   - alias: "Wrestling is about to start"
     triggers:
-      - trigger: calendar
-        event: start
-        offset: "-0:10:0"
-        entity_id: calendar.wrestling_tracker_wwe_shows
-    conditions:
-      - condition: template
-        value_template: "{{ not trigger.calendar_event.all_day }}"
+      - trigger: time
+        at:
+          entity_id: sensor.wrestling_tracker_wwe_next_show_start
+          offset: "-00:10:00"
     actions:
       - action: media_player.turn_on
         target:

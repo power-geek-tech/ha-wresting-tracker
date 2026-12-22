@@ -113,6 +113,23 @@ test("show filters include series outside the capped schedule", () => {
   assert.deepEqual(collectShows(states, {}).shows.map((s) => s.id), ["raw"]);
 });
 
+test("promotion filters check scoped lists and fall back to the combined list", () => {
+  const raw = show({ id: "raw" });
+  const aew = show({ id: "collision", promotion: "aew", date: "2026-12-22" });
+  const tna = show({ id: "impact", promotion: "tna", date: "2026-12-23" });
+  const combined = sensor("sensor.all", "all", [raw, tna]);
+  const scoped = sensor("sensor.aew", "aew", [aew]);
+  const states = hass({ "sensor.all": combined, "sensor.aew": scoped });
+  assert.deepEqual(
+    collectShows(states, { promotions: ["aew", "tna"] }).shows.map((s) => s.id),
+    ["collision", "impact"],
+  );
+  assert.deepEqual(collectShows(states, { entity: "sensor.all", promotions: ["aew"] }).shows, []);
+  assert.deepEqual(collectShows(states, { entity: "sensor.removed" }), { shows: [], sources: [] });
+  scoped.state = "unavailable";
+  assert.deepEqual(collectShows(states, { entity: "sensor.aew" }), { shows: [], sources: [] });
+});
+
 test("matches, notes, hidden spoilers, empty card", () => {
   const matches = [1, 2, 3, 4].map((i) => ({ title: `M${i}`, participants: [`A${i}`, `B${i}`], text: "" }));
   const html = renderTile(show({ matches }), hass(), { max_matches: 2 }, NOW);
@@ -176,6 +193,22 @@ test("a regular slot is guidance only and never becomes a bell countdown", () =>
   assert.doesNotMatch(headline, /Bell|LIVE|06:30/);
 });
 
+test("postponed shows stay visible without outdated times or ticket links", () => {
+  const timed = show({
+    start: "2026-12-21T23:30:00Z",
+    broadcast_start: "2026-12-22T00:00:00Z",
+    venue_time: "6:30 PM local",
+    ticket_url: "https://ticketmaster.com/event/123",
+  });
+  const postponed = renderTile({ ...timed, postponed: true }, hass(), {}, NOW);
+  assert.match(postponed, /Postponed/);
+  assert.doesNotMatch(postponed, /Airs|07:00|6:30 PM|Tickets/);
+  const venueOnly = renderTile({ ...timed, venue_status: "cancelled" }, hass(), {}, NOW);
+  assert.match(venueOnly, /Venue cancelled/);
+  assert.match(venueOnly, /07:00 PM/);
+  assert.doesNotMatch(venueOnly, /6:30 PM|Tickets/);
+});
+
 test("wrestler profiles link the credited photo, license and directory", () => {
   const html = renderWrestlerProfile({
     status: "ok", name: "Wrestler", aliases: ["Alias"], debut_year: 2001,
@@ -205,10 +238,10 @@ test("show logo on the tile, promotion badge beside its name; fallback to the pr
   const html = renderTile(show({ series: "RAW", promotion_logo: badge, show_logo: raw }), hass(), {}, NOW);
   assert.ok(html.includes(`class="logo show" src="${raw}" alt="RAW"`));
   assert.ok(html.includes(`class="badge" src="${badge}"`));
-  assert.ok(html.includes('class="top wide"'));
   const local = "/wrestling_events_static/logos/wwe_raw.png";
+  const resolved = new URL("../../custom_components/wrestling_events/www/logos/wwe_raw.png", import.meta.url).href;
   const branded = renderTile(show({ promotion_logo: badge, show_logo: raw, show_logo_local: local, show_accent: "#123456" }), hass(), {}, NOW);
-  assert.ok(branded.includes(`src="${local}"`));
+  assert.ok(branded.includes(`src="${resolved}"`));
   assert.ok(branded.includes('style="--accent:#123456"'));
   assert.ok(branded.includes(`data-fallback="${badge}"`));
 

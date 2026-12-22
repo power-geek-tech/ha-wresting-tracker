@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrestling Tracker dashboard preview</title>
+<section id="wrestling-lovelace-demo" aria-label="Interactive Wrestling Tracker dashboard">
+  <header class="lovelace-bar">
+    <span class="lovelace-home" aria-hidden="true"><i data-lucide="house"></i></span>
+    <div>
+      <div class="lovelace-context">Home Assistant · Sections dashboard</div>
+      <h2>Wrestling dashboard</h2>
+    </div>
+  </header>
+
+  <div class="lovelace-content">
+    <div class="lovelace-section">
+      <h3>Upcoming shows</h3>
+      <span>Sample schedule and profiles</span>
+    </div>
+    <div class="lovelace-columns">
+      <div class="lovelace-slot">
+        <label for="wrestling-demo-first">First card</label>
+        <select id="wrestling-demo-first">
+          <option value="wwe_raw" selected>Monday Night Raw</option>
+          <option value="wwe_smackdown">Friday Night SmackDown</option>
+          <option value="wwe_nxt">NXT</option>
+        </select>
+        <wrestling-events-card></wrestling-events-card>
+      </div>
+      <div class="lovelace-slot">
+        <label for="wrestling-demo-second">Second card</label>
+        <select id="wrestling-demo-second">
+          <option value="wwe_raw">Monday Night Raw</option>
+          <option value="wwe_smackdown" selected>Friday Night SmackDown</option>
+          <option value="wwe_nxt">NXT</option>
+        </select>
+        <wrestling-events-card></wrestling-events-card>
+      </div>
+    </div>
+    <div class="lovelace-options">
+      <label><input type="checkbox" id="wrestling-demo-logos" checked> Show series logos</label>
+      <label><input type="checkbox" id="wrestling-demo-matches" checked> Show announced matches</label>
+    </div>
+    <details>
+      <summary>Lovelace card YAML</summary>
+      <pre id="wrestling-demo-yaml"></pre>
+    </details>
+  </div>
+</section>
+
+<style>
+  #wrestling-lovelace-demo {
+    color-scheme: light dark;
+    --demo-surface: light-dark(#f6f8fa, #14191f);
+    --demo-panel: light-dark(#fff, #1c242c);
+    --demo-ink: light-dark(#17252e, #ebf2f7);
+    --demo-muted: light-dark(#495c69, #adbdc8);
+    --demo-line: light-dark(#dce4ea, #364450);
+    --demo-blue: light-dark(#006d99, #6bcefa);
+    --primary-text-color: var(--demo-ink);
+    --secondary-text-color: var(--demo-muted);
+    background: var(--demo-surface);
+    color: var(--demo-ink);
+    font: 400 14px/1.45 "Roboto", system-ui, sans-serif;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  #wrestling-lovelace-demo .lovelace-bar {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 16px 92px 16px 20px;
+    background: var(--demo-panel);
+    border-bottom: 1px solid var(--demo-line);
+  }
+  #wrestling-lovelace-demo .lovelace-home {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-radius: 12px;
+    color: var(--demo-blue);
+    background: color-mix(in srgb, var(--demo-blue) 13%, var(--demo-panel));
+  }
+  #wrestling-lovelace-demo .lovelace-context { color: var(--demo-muted); font-size: 12px; }
+  #wrestling-lovelace-demo h2 { margin: 2px 0 0; font-size: 22px; font-weight: 650; line-height: 1.2; }
+  #wrestling-lovelace-demo h3 { margin: 0; font-size: 16px; font-weight: 650; }
+  #wrestling-lovelace-demo .lovelace-content { padding: clamp(14px, 3vw, 26px); }
+  #wrestling-lovelace-demo .lovelace-section {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-bottom: 14px;
+  }
+  #wrestling-lovelace-demo .lovelace-section span { font-size: 12px; color: var(--demo-muted); }
+  #wrestling-lovelace-demo .lovelace-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: clamp(14px, 2.5vw, 24px);
+  }
+  #wrestling-lovelace-demo .lovelace-slot { display: grid; grid-template-rows: auto auto 1fr; gap: 6px; min-width: 0; }
+  #wrestling-lovelace-demo .lovelace-slot label { color: var(--demo-muted); font-size: 12px; font-weight: 600; }
+  #wrestling-lovelace-demo select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--demo-line);
+    border-radius: 9px;
+    color: var(--demo-ink);
+    background: var(--demo-panel);
+    font: inherit;
+    font-size: 16px;
+  }
+  #wrestling-lovelace-demo wrestling-events-card { min-width: 0; margin-top: 7px; }
+  #wrestling-lovelace-demo .lovelace-options { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; }
+  #wrestling-lovelace-demo .lovelace-options label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+  #wrestling-lovelace-demo input { width: 16px; height: 16px; margin: 0; accent-color: var(--demo-blue); }
+  #wrestling-lovelace-demo details { border-top: 1px solid var(--demo-line); padding-top: 4px; }
+  #wrestling-lovelace-demo summary { color: var(--demo-blue); font-weight: 600; min-height: 44px; align-content: center; }
+  #wrestling-lovelace-demo pre {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 9px;
+    background: var(--demo-panel);
+    color: var(--demo-ink);
+    font: 12px/1.55 ui-monospace, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script type="module">
+import "./custom_components/wrestling_events/www/wrestling-events-card.js";
+
+const demo = document.getElementById("wrestling-lovelace-demo");
+const timeZone = "America/New_York";
+const dayFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+});
+const offsetFormatter = new Intl.DateTimeFormat("en", { timeZone, timeZoneName: "longOffset" });
+
+function nextDate(weekday) {
+  const today = new Date(`${dayFormatter.format(new Date())}T00:00:00Z`);
+  const daysUntil = (weekday - today.getUTCDay() + 7) % 7 || 7;
+  today.setUTCDate(today.getUTCDate() + daysUntil);
+  return today.toISOString().slice(0, 10);
+}
+
+function sampleAirtime(date) {
+  const offset = offsetFormatter.formatToParts(new Date(`${date}T23:00:00Z`))
+    .find((part) => part.type === "timeZoneName").value.replace("GMT", "");
+  return `${date}T20:00:00${offset}`;
+}
+
+const sample = [
+  {
+    key: "wwe_raw", weekday: 1, name: "Monday Night Raw", series: "Raw", accent: "#e11d2e",
+    venue: "United Center", city: "Chicago, IL",
+    matches: [
+      ["Singles match", "Seth Rollins", "Jey Uso"],
+      ["Women's World Championship", "Iyo Sky", "Rhea Ripley"],
+    ],
+  },
+  {
+    key: "wwe_smackdown", weekday: 5, name: "Friday Night SmackDown", series: "SmackDown", accent: "#2475e8",
+    venue: "Capital One Arena", city: "Washington, DC",
+    matches: [
+      ["Singles match", "Cody Rhodes", "Kevin Owens"],
+      ["Women's Championship", "Tiffany Stratton", "Bianca Belair"],
+    ],
+  },
+  {
+    key: "wwe_nxt", weekday: 2, name: "NXT", series: "NXT", accent: "#d4d4d8",
+    venue: "WWE Performance Center", city: "Orlando, FL",
+    matches: [
+      ["Tag Team Championship", "Hank & Tank", "Fraxiom"],
+      ["Singles match", "Jaida Parker", "Thea Hail"],
+    ],
+  },
+];
+
+const shows = sample.map(({key, weekday, name, series, accent, venue, city, matches}) => {
+  const date = nextDate(weekday);
+  return {
+    id: key, show_key: key, date, name, series, kind: "weekly", venue, city,
+    promotion: "wwe", promotion_name: "WWE",
+    promotion_logo: "https://r2.thesportsdb.com/images/media/league/badge/ywtxyv1453504109.png",
+    show_logo_local: `/wrestling_events_static/logos/${key}.png`,
+    show_accent: accent, broadcast_start: key === "wwe_nxt" ? null : sampleAirtime(date),
+    matches: matches.map(([title, ...participants]) => ({title, participants})),
+  };
+});
+const entity = "sensor.wrestling_events_upcoming_shows";
+const hass = {
+  config: {time_zone: timeZone},
+  locale: {language: "en", time_format: "12", time_zone: "server"},
+  async callWS({service_data: {name}}) {
+    return {response: {status: "ok", name, source: "https://wrestlingdb.org/"}};
+  },
+  states: {
+    [entity]: {
+      entity_id: entity,
+      attributes: {wrestling_events_schema: 1, role: "upcoming_shows", scope: "all", shows},
+    },
+  },
+};
+const slots = Array.from(demo.querySelectorAll(".lovelace-slot"));
+const logos = document.getElementById("wrestling-demo-logos");
+const matches = document.getElementById("wrestling-demo-matches");
+const yaml = document.getElementById("wrestling-demo-yaml");
+
+function renderDashboard() {
+  const keys = slots.map((slot) => {
+    const key = slot.querySelector("select").value;
+    const card = slot.querySelector("wrestling-events-card");
+    card.setConfig({shows: [key], max_shows: 1, show_logos: logos.checked, show_matches: matches.checked});
+    card.hass = hass;
+    return key;
+  });
+  yaml.textContent = [
+    "type: grid", "columns: 2", "square: false", "cards:",
+    ...keys.flatMap((key) => [
+      "  - type: custom:wrestling-events-card",
+      `    shows: [${key}]`,
+      "    max_shows: 1",
+      `    show_logos: ${logos.checked}`,
+      `    show_matches: ${matches.checked}`,
+    ]),
+  ].join("\n");
+}
+
+demo.addEventListener("change", renderDashboard);
+renderDashboard();
+</script>
+</html>

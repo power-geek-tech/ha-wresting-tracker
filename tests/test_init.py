@@ -215,6 +215,41 @@ async def test_calendar_events(hass: HomeAssistant, entry: MockConfigEntry) -> N
     assert "Zaria vs. Kali Armstrong" in nxt["description"]
 
 
+@pytest.mark.parametrize(
+    "schedule_change",
+    [{"postponed": True}, {"venue_status": "cancelled"}, {"venue_status": "postponed"}],
+)
+async def test_show_on_hold_keeps_listing_but_removes_automation_times(
+    hass: HomeAssistant, entry: MockConfigEntry, schedule_change: dict[str, Any]
+) -> None:
+    """Postponed or cancelled venue times are removed from trigger entities."""
+    coordinator = entry.runtime_data
+    shows = [show for show in coordinator.data.shows if show.promotion == "aew"]
+    start_sensor = "sensor.wrestling_tracker_aew_next_show_start"
+    calendar = "calendar.wrestling_tracker_aew_shows"
+    assert hass.states.get(start_sensor).state != "unknown"
+    for show in shows:
+        coordinator._shows[show.id] = replace(show, **schedule_change)
+    coordinator.async_tick()
+    await hass.async_block_till_done()
+
+    assert hass.states.get(start_sensor).state == "unknown"
+    assert hass.states.get(start_sensor).attributes["show_id"] is None
+    assert hass.states.get("sensor.wrestling_tracker_aew_next_show").state in {
+        show.name for show in shows
+    }
+    assert hass.states.get("sensor.wrestling_tracker_aew_upcoming_shows").state == str(len(shows))
+    assert "start_time" not in hass.states.get(calendar).attributes
+    response = await hass.services.async_call(
+        "calendar",
+        "get_events",
+        {"entity_id": calendar, "duration": {"days": 10}},
+        blocking=True,
+        return_response=True,
+    )
+    assert response[calendar]["events"] == []
+
+
 async def test_get_shows_action(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """get_shows returns the documented payload, filtered."""
     response = await hass.services.async_call(

@@ -62,10 +62,12 @@ _SERIES_RE = re.compile(r"^(.*?)\s*#\s?\d+")
 # Card parsing.
 _VS_RE = re.compile(r"\s+vs\.?\s+", re.IGNORECASE)
 _HAS_VS_RE = re.compile(r"\bvs\.?(\s|$)", re.IGNORECASE)
-# Words that only appear in a card once a result has been written into it.
+# Common result wording in otherwise unstructured card descriptions.
 _RESULT_HINT_RE = re.compile(
-    r"\b(defeats?|defeated|def\.|retains?|retained|wins by|won by)\b"
-    r"|\(\d{1,2}:\d{2}\)\s*$",
+    r"\b(?:defeats?|defeated|retains?|retained|pins|pinned|submitted|"
+    r"(?:wins?|won)\s+(?:by|via|(?:the\s+)?(?:match|title|championship))|"
+    r"(?:ends?|ended)\s+in\s+(?:a\s+)?(?:draw|no contest))\b"
+    r"|\bdef\.(?=\s|$)|\(\d{1,2}:\d{2}\)\s*$",
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -248,6 +250,11 @@ class Show:
     def time_confirmed(self) -> bool:
         """Whether the start time is known."""
         return self.start is not None
+
+    @property
+    def venue_schedule_on_hold(self) -> bool:
+        """Whether the original in-person time should stop driving automations."""
+        return self.postponed or self.venue_status in ("cancelled", "postponed")
 
     @property
     def end(self) -> datetime | None:

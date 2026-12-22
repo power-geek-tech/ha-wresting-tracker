@@ -21,7 +21,7 @@ Home Assistant 2026.10 or newer · No API key required · [Installation guide](d
 ## What you can do
 
 - **See the whole week at a glance.** The included dashboard card puts upcoming shows, announced matches, and available airtimes in one place. Pick the promotions or individual shows you want to see.
-- **Check the card without spoiling the show.** The dashboard keeps results hidden, so you can see who’s booked even if you’re watching later.
+- **Check the card with spoiler protection.** The dashboard hides result fields and match descriptions that look like results.
 - **Get a heads-up before bell time.** Use each promotion’s calendar and Home Assistant sensors to send yourself a reminder or turn on the TV before a show starts.
 - **Find out where to watch or go in person.** Enable optional viewing and arena listings for broadcast details, venue times, and ticket links when available.
 

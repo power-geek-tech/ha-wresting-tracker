@@ -271,12 +271,15 @@ class WrestlingEventsCoordinator(DataUpdateCoordinator[WrestlingData]):
         return due
 
     def _prune(self, now: datetime) -> None:
-        oldest = dt_util.as_local(now).date() - timedelta(days=KEEP_DAYS)
+        today = dt_util.as_local(now).date()
+        oldest = today - timedelta(days=KEEP_DAYS)
+        # Keep the extra upstream day used to cover time-zone boundaries.
+        latest = today + timedelta(days=self.horizon_days + 1)
         followed = set(self.promotions)
         self._shows = {
             sid: show
             for sid, show in self._shows.items()
-            if show.promotion in followed and show.date >= oldest
+            if show.promotion in followed and oldest <= show.date <= latest
         }
         current = {job.key for job in self.window_jobs(now)}
         self._coverage = {k: v for k, v in self._coverage.items() if k in current}

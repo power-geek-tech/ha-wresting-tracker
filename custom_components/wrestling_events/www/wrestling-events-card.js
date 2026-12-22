@@ -5,12 +5,12 @@
  * glassy dark tiles: promotion logo, broadcast time, viewing links and
  * the announced matches. It reads the integration's sensors by their
  * attributes (docs/DATA_CONTRACT.md), never by hard-coded entity IDs, and it
- * never shows results: it only reads the spoiler-safe fields.
+ * skips result fields and match descriptions flagged as spoilers.
  *
  * Served by the integration itself (no separate install). No dependencies.
  */
 
-const CARD_VERSION = "0.5.0";
+const CARD_VERSION = "0.5.1";
 const SCHEMA = 1;
 
 // Accent colours per promotion (tint of the glow and the divider).
@@ -30,13 +30,25 @@ const SHOW_LABELS = {
   tna_impact: "TNA iMPACT!",
 };
 const KIND_LABELS = { weekly: "Weekly TV", tour: "Tour", special: "Major event" };
+const STATUS_MESSAGES = {
+  loading: "Reading the schedule from TheSportsDB…",
+  rate_limited: "TheSportsDB has paused requests. Wrestling Tracker will retry automatically.",
+  error: "Wrestling Tracker couldn’t refresh the schedule from TheSportsDB.",
+  invalid_key: "TheSportsDB rejected the API key. Open the Wrestling Tracker integration to reconnect.",
+};
 const SAFE_IMAGE = /^https:\/\/(r2|www)\.thesportsdb\.com\/images\/media\/[A-Za-z0-9_/.\-]+$/;
 
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const safeImage = (url) => (typeof url === "string" && SAFE_IMAGE.test(url) ? url : null);
-const SAFE_LOGO = /^(?:\/wrestling_events_static\/logos\/wwe_(?:raw|smackdown|nxt)\.png|https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[A-Za-z0-9_%().!\-]+\?width=\d{2,4})$/;
-const safeLogo = (url) => (typeof url === "string" && SAFE_LOGO.test(url) ? url : null);
+const SAFE_LOGO = /^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/[A-Za-z0-9_%().!\-]+\?width=\d{2,4}$/;
+const BUNDLED_LOGO = /^\/wrestling_events_static\/(logos\/wwe_(?:raw|smackdown|nxt)\.png)$/;
+
+function safeLogo(url) {
+  if (typeof url !== "string") return null;
+  const bundled = BUNDLED_LOGO.exec(url);
+  return bundled ? new URL(bundled[1], import.meta.url).href : SAFE_LOGO.test(url) ? url : null;
+}
 
 function externalLink(url, label, className = "") {
   if (typeof url !== "string") return "";
@@ -54,6 +66,7 @@ function findSources(hass) {
   return Object.values(hass?.states || {}).filter(
     (s) =>
       s.entity_id.startsWith("sensor.") &&
+      s.state !== "unavailable" &&
       s.attributes?.wrestling_events_schema === SCHEMA &&
       s.attributes?.role === "upcoming_shows",
   );
@@ -62,12 +75,19 @@ function findSources(hass) {
 /** The shows to draw: from the configured sensor, or the combined one. */
 export function collectShows(hass, config) {
   const sources = findSources(hass);
-  const explicit = sources.filter((s) => s.entity_id === config.entity);
   const combined = sources.filter((s) => s.attributes.scope === "all");
   const showKeys = config.shows || [];
-  const scoped = sources.filter((s) => showKeys.some((key) => key.startsWith(`${s.attributes.scope}_`)));
-  let chosen = explicit.length ? explicit : [...combined, ...scoped];
-  if (!chosen.length) chosen = sources;
+  const promotions = config.promotions || [];
+  const scoped = sources.filter(({ attributes: { scope } }) =>
+    scope !== "all" &&
+    (promotions.length || showKeys.length || config.kinds?.length) &&
+    (!promotions.length || promotions.includes(scope)) &&
+    (!showKeys.length || showKeys.some((key) => key.startsWith(`${scope}_`))),
+  );
+  const preferred = [...scoped, ...combined];
+  const chosen = config.entity
+    ? sources.filter((s) => s.entity_id === config.entity)
+    : preferred.length ? preferred : sources;
   const seen = new Set();
   const shows = [];
   for (const source of chosen) {
@@ -183,21 +203,24 @@ const STYLE = `
     opacity: .2; filter: saturate(1.1) blur(1.5px);
     -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent); mask-image: linear-gradient(to bottom, #000 30%, transparent); }
   .watermark { position: absolute; right: -6%; top: -8%; width: 58%; z-index: -2; opacity: .07; filter: grayscale(1) brightness(2); transform: rotate(-8deg); }
-  .top { display: grid; grid-template-columns: 72px minmax(0, 1fr) 64px; align-items: center; gap: 8px; min-height: 84px; }
+  .top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 84px; }
   .logo { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,.55)); }
-  .top.wide { grid-template-columns: 104px minmax(0, 1fr) 64px; }
   .logo.show { width: 104px; height: 72px; }
   .badge { width: 20px; height: 20px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
   .logo.text { display: grid; place-items: center; border-radius: 20px; font-weight: 800; font-size: 18px;
     background: color-mix(in srgb, var(--accent) 30%, #1b1d26); border: 1px solid rgba(255,255,255,.12); }
   [hidden] { display: none !important; }
-  .thumb { width: 64px; height: 64px; justify-self: end; border-radius: 16px; object-fit: cover; box-shadow: 0 6px 16px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.1); }
+  .thumb { grid-area: 1 / 3; width: 64px; height: 64px; justify-self: end; border-radius: 16px; object-fit: cover; box-shadow: 0 6px 16px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.1); }
   .when { text-align: center; line-height: 1.15; }
-  .day { font-size: clamp(1.2em, 6.6cqi, 1.7em); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .day { font-size: clamp(1.2em, 6.6cqi, 1.7em); font-weight: 500; overflow-wrap: anywhere; }
   .time { font-size: 1.1em; opacity: .9; margin-top: 6px; font-variant-numeric: tabular-nums; }
-  .time.tba { font-size: .95em; opacity: .6; letter-spacing: .02em; }
+  .time.tba { font-size: .95em; opacity: .82; letter-spacing: .02em; }
+  @container (max-width: 280px) {
+    .logo.show { width: 78px; }
+    .top .thumb { display: none; }
+  }
   .name { font-size: 1.45em; font-weight: 600; margin-top: 8px; line-height: 1.2; text-wrap: balance; }
-  .sub { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: .9em; opacity: .75; }
+  .sub { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; font-size: .9em; opacity: .85; }
   .chip { padding: 3px 10px; border-radius: 999px; font-size: .8em; font-weight: 600; letter-spacing: .02em;
     background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); }
   .chip.special { background: color-mix(in srgb, #f2c94c 22%, transparent); border-color: color-mix(in srgb, #f2c94c 45%, transparent); color: #ffe39a; }
@@ -205,7 +228,7 @@ const STYLE = `
     background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 85%, white), rgba(255,255,255,.55) 40%, rgba(255,255,255,.08)); }
   .count { font-size: 1.25em; font-weight: 500; }
   .venue { margin-top: 6px; font-size: 1em; opacity: .9; }
-  .city { font-size: .95em; opacity: .65; }
+  .city { font-size: .95em; opacity: .8; }
   .schedule-detail { margin-top: 8px; font-size: .9em; }
   .schedule-links { display: flex; flex-wrap: wrap; gap: 6px 9px; margin-top: 8px; }
   .schedule-detail a, .schedule-links a { color: inherit; text-underline-offset: 3px; }
@@ -228,15 +251,16 @@ const STYLE = `
   .profile-content a { color: var(--primary-color, #a9caff); }
   .matches { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .match { padding-left: 12px; border-left: 3px solid color-mix(in srgb, var(--accent) 75%, transparent); }
-  .mt { display: block; font-size: .78em; text-transform: uppercase; letter-spacing: .06em; opacity: .6; margin-bottom: 2px; }
+  .mt { display: block; font-size: .78em; text-transform: uppercase; letter-spacing: .06em; opacity: .8; margin-bottom: 2px; }
   .mp { font-size: .98em; line-height: 1.3; }
-  .vs { opacity: .5; font-size: .85em; margin: 0 4px; }
-  .note { margin-top: 14px; font-size: .92em; opacity: .65; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .more { margin-top: 10px; font-size: .85em; opacity: .55; }
-  .muted { opacity: .55; font-style: italic; }
+  .vs { opacity: .8; font-size: .85em; margin: 0 4px; }
+  .note { margin-top: 14px; font-size: .92em; opacity: .8; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { margin-top: 10px; font-size: .85em; opacity: .8; }
+  .muted { font-style: italic; }
   .empty { padding: 28px; border-radius: 28px; text-align: center; color: #c9ccd6;
     background: linear-gradient(160deg, rgba(46,50,64,.92), rgba(18,20,28,.94)); border: 1px solid rgba(255,255,255,.08); }
-  .footer { margin: 10px 6px 0; font-size: .72em; opacity: .5; color: var(--secondary-text-color); text-align: right; }
+  .notice { margin: 10px 6px 0; color: var(--primary-text-color, #424650); }
+  .footer { margin: 10px 6px 0; font-size: .75em; color: var(--secondary-text-color, #545d67); text-align: right; }
 `;
 
 function renderMatches(show, config) {
@@ -278,9 +302,10 @@ function renderViewing(show) {
 }
 
 function renderAttendance(show, hass, open) {
-  const tickets = externalLink(show.ticket_url, "Tickets");
+  const onHold = show.postponed || ["cancelled", "postponed"].includes(show.venue_status);
+  const tickets = onHold ? "" : externalLink(show.ticket_url, "Tickets");
   const place = [show.city, show.country].filter(Boolean).join(", ");
-  const start = show.venue_time || (show.start ? `${timeLabel(show, hass)} · dashboard time zone` : "");
+  const start = !onHold && (show.venue_time || (show.start ? `${timeLabel(show, hass)} · dashboard time zone` : ""));
   if (!show.venue && !place && !start && !show.venue_status && !tickets && !show.venue_source) return "";
   return `
     <details class="attendance" data-event-id="${esc(show.id)}"${open ? " open" : ""}>
@@ -310,6 +335,17 @@ export function renderWrestlerProfile(profile) {
     <p>${externalLink(profile.source, "Open Wrestling Database profile")}</p>`;
 }
 
+function broadcastLabels(show, hass, now) {
+  const broadcast = show.postponed
+    ? { date: show.date, start: null }
+    : { date: ymdOfBroadcast(show, hass), start: show.broadcast_start };
+  const day = dayLabel(broadcast, hass, now);
+  const time = timeLabel(broadcast, hass);
+  const count = time && Date.parse(broadcast.start) > now.getTime()
+    ? countdown(broadcast, hass, now).replace(/^Bell/, "Airs") : "";
+  return { day, time, count, label: `${show.promotion_name} ${show.name}, ${day}${time ? ` ${time}` : ""}` };
+}
+
 export function renderTile(show, hass, config, now = new Date(), attendanceOpen = false) {
   const accent = /^#[0-9a-f]{6}$/i.test(show.show_accent) ? show.show_accent : ACCENTS[show.promotion] || "#e11d2e";
   const badge = safeImage(show.promotion_logo);
@@ -317,28 +353,24 @@ export function renderTile(show, hass, config, now = new Date(), attendanceOpen 
   const logo = showLogo || badge;
   const art = safeImage(show.image_medium) || safeImage(show.image);
   const thumb = safeImage(show.thumb ? `${show.thumb}/small` : null) || safeImage(show.image);
-  const date = ymdOfBroadcast(show, hass);
-  const broadcast = { date, start: show.broadcast_start };
-  const time = timeLabel(broadcast, hass);
+  const { day, time, count, label } = broadcastLabels(show, hass, now);
   const kind = KIND_LABELS[show.kind] || show.kind;
-  const count = time && Date.parse(broadcast.start) > now.getTime()
-    ? countdown(broadcast, hass, now).replace(/^Bell/, "Airs") : "";
   const link = config.tap_action === "source" && /^https:\/\/www\.thesportsdb\.com\//.test(show.url) ? show.url : null;
   return `
     <article class="tile${link ? " link" : ""}" style="--accent:${accent}" ${link ? `data-url="${esc(link)}" role="link" tabindex="0"` : ""}
-      aria-label="${esc(`${show.promotion_name} ${show.name}, ${dayLabel(broadcast, hass, now)} ${time || ""}`)}">
+      aria-label="${esc(label)}" data-event-id="${esc(show.id)}">
       <div class="glow"></div>
       ${art ? `<div class="art" style="background-image:url('${esc(art)}')"></div>` : badge ? `<img class="watermark" src="${esc(badge)}" alt="">` : ""}
-      <div class="top${showLogo ? " wide" : ""}">
+      <div class="top">
         ${logo ? `<img class="logo${showLogo ? " show" : ""}" src="${esc(logo)}" alt="${esc(showLogo ? show.series || show.name : show.promotion_name)}"
           referrerpolicy="no-referrer"${showLogo && badge ? ` data-fallback="${esc(badge)}"` : ""}>` : ""}
         <div class="logo text${showLogo ? " show" : ""}"${logo ? " hidden" : ""}>${esc(show.promotion_name)}</div>
         <div class="when">
-          <div class="day">${esc(dayLabel(broadcast, hass, now))}</div>
+          <div class="day">${esc(day)}</div>
           ${time ? `<div class="time">${esc(time)} <small>broadcast</small></div>`
-            : show.kind !== "tour" ? `<div class="time tba">BROADCAST TBA</div>` : ""}
+            : show.kind !== "tour" && !show.postponed ? `<div class="time tba">BROADCAST TBA</div>` : ""}
         </div>
-        ${thumb && art ? `<img class="thumb" src="${esc(thumb)}" alt="">` : "<span></span>"}
+        ${thumb && art ? `<img class="thumb" src="${esc(thumb)}" alt="">` : ""}
       </div>
       <div class="name">${esc(show.name)}</div>
       <div class="sub">
@@ -346,10 +378,12 @@ export function renderTile(show, hass, config, now = new Date(), attendanceOpen 
         <span>${esc(show.promotion_name)}</span>
         <span class="chip${show.kind === "special" ? " special" : ""}">${esc(kind)}</span>
         ${show.postponed ? `<span class="chip">Postponed</span>` : ""}
+        ${!show.postponed && ["cancelled", "postponed"].includes(show.venue_status)
+          ? `<span class="chip">Venue ${esc(show.venue_status)}</span>` : ""}
       </div>
       <div class="divider"></div>
-      ${count ? `<div class="count">${esc(count)}</div>` : ""}
-      ${renderViewing(show)}
+      ${time ? `<div class="count"${count ? "" : " hidden"}>${esc(count)}</div>` : ""}
+      ${show.postponed ? "" : renderViewing(show)}
       ${renderMatches(show, config)}
       ${renderAttendance(show, hass, attendanceOpen)}
     </article>`;
@@ -414,9 +448,8 @@ class WrestlingEventsCard extends HTMLElement {
       this._schedule = this.shadowRoot.querySelector("#schedule");
       this._profile = this.shadowRoot.querySelector("dialog");
       this._profile.addEventListener("close", () => {
-        [...this._schedule.querySelectorAll("[data-wrestler]")].find(
-          (button) => button.dataset.wrestler === this._profileName,
-        )?.focus();
+        this._restoreFocus(this._profileTrigger);
+        this._profileTrigger = null;
         this._profileRequest = null;
       });
       this.shadowRoot.addEventListener("click", (e) => this._open(e));
@@ -445,7 +478,8 @@ class WrestlingEventsCard extends HTMLElement {
 
   connectedCallback() {
     // Countdowns move on even when no state changes.
-    this._timer = setInterval(() => { this._key = null; this._render(); }, 60000);
+    this._updateScheduleTime();
+    this._timer = setInterval(() => this._updateScheduleTime(), 60000);
   }
 
   disconnectedCallback() {
@@ -464,7 +498,7 @@ class WrestlingEventsCard extends HTMLElement {
     const path = event.composedPath();
     const person = path.find((el) => el?.dataset?.wrestler);
     if (person && event.type === "click") {
-      void this._openProfile(person.dataset.wrestler);
+      void this._openProfile(person);
       return;
     }
     if (path.some((el) => ["A", "BUTTON", "SUMMARY", "DETAILS"].includes(el?.tagName))) return;
@@ -472,10 +506,11 @@ class WrestlingEventsCard extends HTMLElement {
     if (tile) window.open(tile.dataset.url, "_blank", "noopener");
   }
 
-  async _openProfile(name) {
+  async _openProfile(button) {
+    const name = button.dataset.wrestler;
     const request = Symbol();
     this._profileRequest = request;
-    this._profileName = name;
+    this._profileTrigger = button;
     const heading = this._profile.querySelector("h2");
     const body = this._profile.querySelector(".profile-content");
     heading.textContent = name;
@@ -496,37 +531,88 @@ class WrestlingEventsCard extends HTMLElement {
     body.innerHTML = renderWrestlerProfile(profile);
   }
 
+  _restoreFocus(element) {
+    const tile = element?.closest(".tile");
+    if (!tile) return;
+    if (element.isConnected) {
+      element.focus();
+      return;
+    }
+    const replacement = [...this._schedule.querySelectorAll(".tile")].find(
+      (candidate) => candidate.dataset.eventId === tile.dataset.eventId,
+    );
+    if (tile === element) {
+      replacement?.focus();
+      return;
+    }
+    [...(replacement?.querySelectorAll("a, button, summary") || [])].find(
+      (candidate) => candidate.tagName === element.tagName &&
+        candidate.textContent === element.textContent &&
+        candidate.getAttribute("href") === element.getAttribute("href"),
+    )?.focus();
+  }
+
+  _updateScheduleTime() {
+    if (!this._visibleShows?.length) return;
+    const now = new Date();
+    this._schedule.querySelectorAll(".tile").forEach((tile, index) => {
+      const { day, count, label } = broadcastLabels(this._visibleShows[index], this._hass, now);
+      setText(tile.querySelector(".day"), day);
+      if (tile.getAttribute("aria-label") !== label) tile.setAttribute("aria-label", label);
+      const countdown = tile.querySelector(".count");
+      if (countdown) {
+        setText(countdown, count);
+        countdown.hidden = !count;
+      }
+    });
+  }
+
   _render() {
     if (!this._schedule || !this._config) return;
-    const { shows, sources } = this._hass ? collectShows(this._hass, this._config) : { shows: [], sources: [] };
-    // Only redraw when something visible changed.
-    const key = JSON.stringify([shows, this._config, this._hass?.locale, Math.floor(Date.now() / 60000)]);
-    if (key === this._key) return;
-    this._key = key;
-    const heading = this._config.title ? `<div class="heading">${esc(this._config.title)}</div>` : "";
-    let body;
-    if (!this._hass) {
-      body = "";
-    } else if (!sources.length) {
-      body = `<div class="empty">No Wrestling Tracker sensors found.<br>Set up the Wrestling Tracker integration first.</div>`;
-    } else if (!shows.length) {
-      const status = Object.values(this._hass.states).find(
-        (s) => s.attributes?.wrestling_events_schema === SCHEMA && s.attributes?.role === "status",
-      );
-      body = `<div class="empty">${status?.state === "loading" ? "Reading the schedule from TheSportsDB…" : "No upcoming shows."}</div>`;
-    } else {
+    const hass = this._hass;
+    const { shows, sources } = collectShows(hass, this._config);
+    const key = JSON.stringify([shows, this._config, hass?.locale, hass?.language, hass?.config?.time_zone, Boolean(hass)]);
+    if (key !== this._key) {
+      this._key = key;
+      this._visibleShows = shows;
+      const focused = this.shadowRoot.activeElement;
       const expanded = new Set(
         [...this._schedule.querySelectorAll("details[open]")].map((el) => el.dataset.eventId),
       );
+      const heading = this._config.title ? `<div class="heading">${esc(this._config.title)}</div>` : "";
       const now = new Date();
-      body = `<div class="grid">${shows.map((s) =>
-        renderTile(s, this._hass, this._config, now, expanded.has(String(s.id))),
-      ).join("")}</div>`;
+      const body = shows.length ? `<div class="grid">${shows.map((show) =>
+        renderTile(show, hass, this._config, now, expanded.has(String(show.id))),
+      ).join("")}</div>` : `<div class="empty" role="status"${hass ? "" : " hidden"}></div>`;
+      this._schedule.innerHTML = `<ha-card>${heading}${body}
+        <div class="notice" role="status" hidden></div><div class="footer"></div></ha-card>`;
+      this._restoreFocus(focused);
     }
+    if (!hass) return;
+    const status = Object.values(hass.states || {}).find(
+      (s) => s.attributes?.wrestling_events_schema === SCHEMA && s.attributes?.role === "status",
+    )?.state;
+    const message = STATUS_MESSAGES[status];
+    const empty = this._schedule.querySelector(".empty");
+    if (empty) {
+      let text = message || "No upcoming shows.";
+      if (!sources.length && this._config.entity) {
+        text = `The selected upcoming-shows sensor is unavailable (${this._config.entity}).`;
+      } else if (!sources.length && !message) {
+        text = "No Wrestling Tracker sensors found. Set up the Wrestling Tracker integration first.";
+      }
+      setText(empty, text);
+    }
+    const notice = this._schedule.querySelector(".notice");
+    notice.hidden = !shows.length || !message || status === "loading";
+    setText(notice, notice.hidden ? "" : message);
     const stale = sources.some((s) => s.attributes.data_stale);
-    this._schedule.innerHTML = `<ha-card>${heading}${body}
-      <div class="footer">Data: TheSportsDB${stale ? " · not updated recently" : ""}</div></ha-card>`;
+    setText(this._schedule.querySelector(".footer"), stale ? "Data: TheSportsDB · not updated recently" : "Data: TheSportsDB");
   }
+}
+
+function setText(element, value) {
+  if (element.textContent !== value) element.textContent = value;
 }
 
 if (!customElements.get("wrestling-events-card")) {
@@ -537,7 +623,7 @@ if (!customElements.get("wrestling-events-card")) {
     name: "Wrestling Tracker",
     description: "Upcoming WWE Raw, SmackDown, NXT, AEW and other wrestling shows with logos, countdowns and matches.",
     preview: true,
-    documentationURL: "https://github.com/power-geek-tech/ha-wrestling-events",
+    documentationURL: "https://github.com/power-geek-tech/ha-wresting-tracker/blob/main/docs/DASHBOARD.md",
   });
   console.info(`%c WRESTLING TRACKER %c ${CARD_VERSION} `, "color:#111;background:#f2c94c;font-weight:700", "color:#f2c94c;background:#111");
 }

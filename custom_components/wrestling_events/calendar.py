@@ -46,8 +46,6 @@ class WrestlingCalendar(WrestlingEntity, CalendarEntity):
     def _event(self, show: Show) -> CalendarEvent:
         promotion = promotion_by_key(show.promotion)
         summary = f"{promotion.name if promotion else show.promotion} – {show.name}"
-        if show.postponed:
-            summary += " (postponed)"
         if show.start is not None:
             start: datetime | object = show.start.astimezone(self.tz)
             end = show.end.astimezone(self.tz) if show.end else show.start
@@ -68,8 +66,10 @@ class WrestlingCalendar(WrestlingEntity, CalendarEntity):
     @property
     def event(self) -> CalendarEvent | None:
         """The current or next show."""
-        shows = self.upcoming_shows()
-        return self._event(shows[0]) if shows else None
+        show = next(
+            (show for show in self.upcoming_shows() if not show.venue_schedule_on_hold), None
+        )
+        return self._event(show) if show else None
 
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
@@ -78,7 +78,7 @@ class WrestlingCalendar(WrestlingEntity, CalendarEntity):
         filters = self.scope_filters
         events: list[tuple[tuple, CalendarEvent]] = []
         for show in self.coordinator.data.shows:
-            if not filters.accepts(show):
+            if show.venue_schedule_on_hold or not filters.accepts(show):
                 continue
             if show.start is not None:
                 begin, finish = show.start, show.end or show.start

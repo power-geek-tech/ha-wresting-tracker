@@ -14,6 +14,9 @@ ruff check custom_components tests && ruff format --check custom_components test
 CI runs the tests, the [HACS action](https://github.com/hacs/action) and
 [hassfest](https://github.com/home-assistant/actions).
 
+To preview the dashboard card with sample data, run `python -m http.server 8000` from the repository
+root and open `http://localhost:8000/wrestling-dashboard-demo.html`.
+
 ## Credits and license
 
 - Licensed under the [Apache License 2.0](../LICENSE). See [NOTICE](../NOTICE).

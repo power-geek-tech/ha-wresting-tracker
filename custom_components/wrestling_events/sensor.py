@@ -81,18 +81,22 @@ class NextShowStartSensor(WrestlingEntity, SensorEntity):
         """Init."""
         super().__init__(coordinator, scope, "next_show_start")
 
+    def _next(self) -> Show | None:
+        return next(
+            (show for show in self.upcoming_shows() if not show.venue_schedule_on_hold), None
+        )
+
     @property
     def native_value(self) -> datetime | None:
         """Start of the next show (UTC)."""
-        shows = self.upcoming_shows()
-        return shows[0].start if shows else None
+        show = self._next()
+        return show.start if show else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Name, date and whether the time is confirmed."""
-        shows = self.upcoming_shows()
         attrs = self.contract_attributes("next_show_start")
-        show = shows[0] if shows else None
+        show = self._next()
         attrs.update(
             show_id=show.id if show else None,
             show_name=show.name if show else None,

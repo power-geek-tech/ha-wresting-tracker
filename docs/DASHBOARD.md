@@ -48,7 +48,8 @@ Event artwork, when TheSportsDB has
 some, shows as a faded background and a thumbnail. Major events get a gold tag.
 
 - The card finds the integration's sensors by their attributes, so renamed entities still work.
-  By default it uses the combined `upcoming_shows` sensor. `entity` picks another one.
+  By default it uses the combined `upcoming_shows` sensor. Filters also check the matching
+  promotion sensors. Set `entity` to restrict the card to one specific upcoming-shows sensor.
 - To make a Raw-only card, select **WWE Raw** under **Only these shows** and set
   **Shows** to 1. Add a second card for SmackDown or select several shows in one
   card. Other numbered series can be entered using their `show_key` from the
@@ -56,8 +57,9 @@ some, shows as a faded background and a thumbnail. Major events get a gold tag.
 - The regular list is capped by **Shows listed** in the integration options
   (10 by default). A show-specific card can also use the next episode of a
   series that falls outside that list.
-- **It never shows results.** It reads only the spoiler-safe fields, even when results are turned
-  on, and cards that look like results stay hidden.
+- The card skips the provider's results and highlights fields, even when results are turned on.
+  It also hides match descriptions that look like results. The provider supplies free-form
+  descriptions, so unusual wording can still slip through.
 - It works in sections dashboards (full width) and masonry ones, and on phones.
 - After updating the integration, refresh the browser (or clear the app's frontend cache) to get
   the new card version.
