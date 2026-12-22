@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_MAX_LISTED, DEFAULT_MAX_LISTED, STATUSES
 from .coordinator import WrestlingConfigEntry, WrestlingEventsCoordinator
 from .entity import SCOPE_ALL, WrestlingEntity
-from .models import show_payload
+from .models import Show, show_payload
 
 PARALLEL_UPDATES = 0
 
@@ -36,6 +36,8 @@ async def async_setup_entry(
             NextShowStartSensor(coordinator, scope),
             UpcomingShowsSensor(coordinator, scope),
         ]
+        if coordinator.viewing and coordinator.viewing.country != "off":
+            entities.append(NextBroadcastSensor(coordinator, scope))
     async_add_entities(entities)
 
 
@@ -100,6 +102,55 @@ class NextShowStartSensor(WrestlingEntity, SensorEntity):
         return attrs
 
 
+class NextBroadcastSensor(WrestlingEntity, SensorEntity):
+    """The next listed airing for use in time-triggered automations."""
+
+    _attr_translation_key = "next_broadcast"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, coordinator: WrestlingEventsCoordinator, scope: str) -> None:
+        super().__init__(coordinator, scope, "next_broadcast")
+
+    def _next(self) -> tuple[datetime, Show] | None:
+        # Keep the timestamp in place during the minute it fires so the
+        # coordinator tick cannot cancel a time trigger at the same instant.
+        earliest = dt_util.utcnow() - timedelta(minutes=1)
+        filters = self.scope_filters
+        return min(
+            (
+                (start, show)
+                for show in self.coordinator.data.shows
+                if (start := show.broadcast_start)
+                and start > earliest
+                and not show.postponed
+                and filters.accepts(show)
+            ),
+            key=lambda item: (item[0], item[1].id),
+            default=None,
+        )
+
+    @property
+    def native_value(self) -> datetime | None:
+        airing = self._next()
+        return airing[0] if airing else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        attrs = self.contract_attributes("next_broadcast")
+        if airing := self._next():
+            show = airing[1]
+            attrs.update(
+                show_id=show.id,
+                show_name=show.name,
+                broadcast_source=show.broadcast_source,
+                broadcast_country=show.broadcast_country,
+                broadcast_channels=show.broadcast_channels,
+                watch_provider=show.watch_provider,
+                watch_url=show.watch_url,
+            )
+        return attrs
+
+
 class UpcomingShowsSensor(WrestlingEntity, SensorEntity):
     """How many upcoming shows are known; the list in attributes."""
 
@@ -113,14 +164,14 @@ class UpcomingShowsSensor(WrestlingEntity, SensorEntity):
     @property
     def native_value(self) -> int:
         """Count of upcoming shows in the window."""
-        return len(self.upcoming_shows())
+        return len(self.upcoming_shows(include_broadcast=True))
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """The first shows (schema v1)."""
         now = dt_util.utcnow()
         limit = int(self.coordinator.options.get(CONF_MAX_LISTED, DEFAULT_MAX_LISTED))
-        shows = self.upcoming_shows(now)
+        shows = self.upcoming_shows(now, include_broadcast=True)
         attrs = self.contract_attributes("upcoming_shows")
         attrs["shows"] = [
             show_payload(show, tz=self.tz, now=now, show_results=self.coordinator.show_results)

@@ -61,11 +61,17 @@ class WrestlingEntity(CoordinatorEntity[WrestlingEventsCoordinator]):
             hidden_series=filters.hidden_series,
         )
 
-    def upcoming_shows(self, now: datetime | None = None) -> list[Show]:
+    def upcoming_shows(
+        self, now: datetime | None = None, *, include_broadcast: bool = False
+    ) -> list[Show]:
         """Upcoming shows of this scope, soonest first."""
         now = now or dt_util.utcnow()
         return upcoming(
-            list(self.coordinator.data.shows), now=now, tz=self.tz, filters=self.scope_filters
+            list(self.coordinator.data.shows),
+            now=now,
+            tz=self.tz,
+            filters=self.scope_filters,
+            include_broadcast=include_broadcast,
         )
 
     def contract_attributes(self, role: str) -> dict[str, Any]:

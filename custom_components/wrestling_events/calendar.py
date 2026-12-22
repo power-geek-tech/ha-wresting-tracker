@@ -58,7 +58,9 @@ class WrestlingCalendar(WrestlingEntity, CalendarEntity):
             start=start,  # type: ignore[arg-type]
             end=end,  # type: ignore[arg-type]
             summary=summary,
-            description=calendar_description(show, show_results=self.coordinator.show_results),
+            description=calendar_description(
+                show, show_results=self.coordinator.show_results, tz=self.tz
+            ),
             location=show.location,
             uid=f"{show.id}@thesportsdb.com",
         )

@@ -9,7 +9,7 @@ globalThis.window = {};
 // Node has a read-only global navigator (language "en-US"): fine as the fallback.
 console.info = () => {};
 
-const { collectShows, countdown, dayLabel, renderTile, timeLabel } = await import(
+const { collectShows, countdown, dayLabel, renderTile, renderWrestlerProfile, timeLabel } = await import(
   "../../custom_components/wrestling_events/www/wrestling-events-card.js"
 );
 
@@ -131,6 +131,64 @@ test("the card never reads result fields", () => {
     hass(), {}, NOW,
   );
   assert.ok(!html.includes("defeats") && !html.includes("youtube"));
+});
+
+test("the card hides detected results when the integration exposes them to other consumers", () => {
+  const html = renderTile(show({
+    card_contains_results: true,
+    matches: [{ participants: ["Spoiler Wrestler", "Opponent"] }],
+  }), hass(), {}, NOW);
+  assert.match(html, /Card hidden/);
+  assert.doesNotMatch(html, /Spoiler Wrestler/);
+});
+
+test("puts airtime in the headline and keeps arena times and tickets under attendance", () => {
+  const html = renderTile(show({
+    start: "2026-12-21T23:30:00Z",
+    broadcast_start: "2026-12-22T00:00:00Z",
+    broadcast_source: "https://www.tvmaze.com/episodes/123/raw",
+    broadcast_channels: ["Test Channel"],
+    venue_time: "6:30 PM local",
+    watch_provider: "Netflix",
+    watch_url: "https://www.netflix.com/",
+    ticket_url: "javascript:alert(1)",
+  }), hass(), {}, NOW);
+  const [headline, attendance] = html.split('<details class="attendance"');
+  assert.match(headline, /07:00 PM <small>broadcast/);
+  assert.match(headline, /Test Channel/);
+  assert.doesNotMatch(headline, /6:30|Capital One Arena/);
+  assert.match(attendance, /^ data-event-id="1">/);
+  assert.match(attendance, /Attending in person/);
+  assert.match(attendance, /Event time · 6:30 PM local/);
+  assert.match(html, /href="https:\/\/www\.netflix\.com\/"/);
+  assert.doesNotMatch(html, /javascript:/);
+});
+
+test("a regular slot is guidance only and never becomes a bell countdown", () => {
+  const html = renderTile(show({
+    start: "2026-12-21T23:30:00Z",
+    live_estimated: true,
+    watch_schedule: "Usually Mondays at 8 p.m. ET",
+  }), hass(), {}, NOW);
+  const headline = html.split('<details class="attendance"')[0];
+  assert.match(headline, /BROADCAST TBA/);
+  assert.match(headline, /Usually Mondays at 8 p.m. ET/);
+  assert.doesNotMatch(headline, /Bell|LIVE|06:30/);
+});
+
+test("wrestler profiles link the credited photo, license and directory", () => {
+  const html = renderWrestlerProfile({
+    status: "ok", name: "Wrestler", aliases: ["Alias"], debut_year: 2001,
+    source: "https://wrestlingdb.org/wrestlers/1/",
+    portrait: {
+      title: "Portrait", url: "https://thumb.wikimedia.org/wikipedia/commons/photo.jpg",
+      author: "Artist & Co.", source: "https://commons.wikimedia.org/wiki/File:Photo.jpg",
+      license: "CC BY 4.0", license_url: "https://creativecommons.org/licenses/by/4.0/",
+    },
+  });
+  assert.match(html, /Artist &amp; Co/);
+  assert.match(html, /CC BY 4\.0/);
+  assert.match(html, /Open Wrestling Database profile/);
 });
 
 test("special events get the gold chip; tap opens only TheSportsDB pages", () => {

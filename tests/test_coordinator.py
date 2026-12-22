@@ -23,6 +23,7 @@ from custom_components.wrestling_events.const import (
     CONF_PROMOTIONS,
     CONF_SHOW_RESULTS,
     DOMAIN,
+    EVENT_CARD_CHANGED,
     STATUS_ERROR,
     STATUS_INVALID_KEY,
     STATUS_LOADING,
@@ -92,6 +93,34 @@ async def setup(hass: HomeAssistant, freezer: FrozenDateTimeFactory):
         return coordinator, client
 
     return make
+
+
+async def test_card_change_events_skip_reordering_and_results(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, setup
+) -> None:
+    """Only meaningful, spoiler-filtered updates emit an automation event."""
+    coordinator, client = await setup()
+    raw = events("day-wwe-2026-12-21.json")[0]
+    client.answers["4444", "2026-12-21"] = [dict(raw, strDescriptionEN="A vs. B")]
+    changes = []
+    hass.bus.async_listen(EVENT_CARD_CHANGED, changes.append)
+    await coordinator.async_run_due()
+    assert changes == []
+
+    freezer.move_to("2026-12-20T21:00:00+00:00")
+    client.answers["4444", "2026-12-21"] = [dict(raw, strDescriptionEN="C vs. D\n\nA vs. B")]
+    await coordinator.async_run_due()
+    await hass.async_block_till_done()
+    assert [change.data["added_matches"] for change in changes] == [["C vs. D"]]
+
+    freezer.move_to("2026-12-21T01:00:00+00:00")
+    client.answers["4444", "2026-12-21"] = [dict(raw, strDescriptionEN="A vs. B\n\nC vs. D")]
+    await coordinator.async_run_due()
+    freezer.move_to("2026-12-21T05:00:00+00:00")
+    client.answers["4444", "2026-12-21"] = [dict(raw, strDescriptionEN="A defeats B\n\nC vs. D")]
+    await coordinator.async_run_due()
+    await hass.async_block_till_done()
+    assert len(changes) == 1
 
 
 async def test_window_and_order(setup) -> None:

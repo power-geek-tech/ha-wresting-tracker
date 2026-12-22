@@ -14,12 +14,21 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .const import DOMAIN, KINDS, SCHEMA_VERSION, SERVICE_GET_SHOWS, SERVICE_REFRESH
+from .const import (
+    DOMAIN,
+    KINDS,
+    SCHEMA_VERSION,
+    SERVICE_GET_SHOWS,
+    SERVICE_GET_WRESTLER,
+    SERVICE_REFRESH,
+)
 from .coordinator import WrestlingEventsCoordinator
 from .models import Filters, show_payload, upcoming
+from .profiles import WrestlerProfiles
 from .promotions import BY_KEY
 
 ATTR_PROMOTIONS = "promotions"
@@ -51,6 +60,7 @@ def _coordinator(hass: HomeAssistant) -> WrestlingEventsCoordinator:
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register the actions."""
+    profiles = WrestlerProfiles(async_get_clientsession(hass))
 
     async def get_shows(call: ServiceCall) -> ServiceResponse:
         coordinator = _coordinator(hass)
@@ -102,6 +112,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
     async def refresh(call: ServiceCall) -> None:
         _coordinator(hass).async_request_scan(near_only=not call.data[ATTR_ALL_DAYS])
 
+    async def get_wrestler(call: ServiceCall) -> ServiceResponse:
+        _coordinator(hass)
+        return await profiles.async_get(call.data["name"])
+
     hass.services.async_register(
         DOMAIN,
         SERVICE_GET_SHOWS,
@@ -110,3 +124,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, refresh, schema=REFRESH_SCHEMA)
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_GET_WRESTLER,
+        get_wrestler,
+        schema=vol.Schema(
+            {vol.Required("name"): vol.All(cv.string, str.strip, vol.Length(min=1, max=120))}
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )

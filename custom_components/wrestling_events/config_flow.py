@@ -37,6 +37,7 @@ from .api import (
 )
 from .const import (
     CONF_API_KEY,
+    CONF_ARENA_LISTINGS,
     CONF_FAR_REFRESH_HOURS,
     CONF_HIDDEN_SERIES,
     CONF_HORIZON_DAYS,
@@ -46,6 +47,7 @@ from .const import (
     CONF_PROMOTIONS,
     CONF_REQUEST_INTERVAL,
     CONF_SHOW_RESULTS,
+    CONF_VIEWING_COUNTRY,
     CONFIG_ENTRY_MINOR_VERSION,
     DEFAULT_FAR_REFRESH_HOURS,
     DEFAULT_HORIZON_DAYS,
@@ -64,6 +66,7 @@ from .const import (
     PREMIUM_MIN_REQUEST_INTERVAL,
 )
 from .promotions import PROMOTIONS, promotion_by_key
+from .viewing import VIEWING_COUNTRIES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -82,6 +85,13 @@ _KIND_SELECTOR = SelectSelector(
         multiple=True,
         mode=SelectSelectorMode.LIST,
         translation_key="kinds",
+    )
+)
+_VIEWING_COUNTRY_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=list(VIEWING_COUNTRIES),
+        mode=SelectSelectorMode.DROPDOWN,
+        translation_key="viewing_country",
     )
 )
 _KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
@@ -146,6 +156,7 @@ class WrestlingEventsConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_KINDS: user_input[CONF_KINDS],
                         CONF_HORIZON_DAYS: horizon,
                         CONF_SHOW_RESULTS: False,
+                        CONF_VIEWING_COUNTRY: user_input.get(CONF_VIEWING_COUNTRY, "off"),
                     },
                 )
         schema = vol.Schema(
@@ -155,6 +166,7 @@ class WrestlingEventsConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(
                     CONF_HORIZON_DAYS, default=str(DEFAULT_HORIZON_DAYS)
                 ): _horizon_selector(True),
+                vol.Optional(CONF_VIEWING_COUNTRY, default="off"): _VIEWING_COUNTRY_SELECTOR,
                 vol.Optional(CONF_API_KEY): _KEY_SELECTOR,
             }
         )
@@ -259,6 +271,8 @@ class WrestlingEventsOptionsFlow(OptionsFlowWithReload):
                 vol.Required(CONF_KINDS): _KIND_SELECTOR,
                 vol.Required(CONF_HORIZON_DAYS): _horizon_selector(premium),
                 vol.Required(CONF_SHOW_RESULTS): BooleanSelector(),
+                vol.Optional(CONF_VIEWING_COUNTRY): _VIEWING_COUNTRY_SELECTOR,
+                vol.Optional(CONF_ARENA_LISTINGS): BooleanSelector(),
                 vol.Optional(CONF_HIDDEN_SERIES): TextSelector(TextSelectorConfig(multiple=True)),
                 vol.Required(CONF_NEAR_REFRESH_HOURS): NumberSelector(
                     NumberSelectorConfig(
@@ -297,6 +311,8 @@ class WrestlingEventsOptionsFlow(OptionsFlowWithReload):
             CONF_KINDS: current.get(CONF_KINDS, DEFAULT_KINDS),
             CONF_HORIZON_DAYS: str(current.get(CONF_HORIZON_DAYS, DEFAULT_HORIZON_DAYS)),
             CONF_SHOW_RESULTS: current.get(CONF_SHOW_RESULTS, False),
+            CONF_VIEWING_COUNTRY: current.get(CONF_VIEWING_COUNTRY, "off"),
+            CONF_ARENA_LISTINGS: current.get(CONF_ARENA_LISTINGS, False),
             CONF_HIDDEN_SERIES: current.get(CONF_HIDDEN_SERIES, []),
             CONF_NEAR_REFRESH_HOURS: current.get(
                 CONF_NEAR_REFRESH_HOURS, DEFAULT_NEAR_REFRESH_HOURS

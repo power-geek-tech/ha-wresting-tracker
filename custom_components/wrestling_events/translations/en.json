@@ -8,12 +8,14 @@
           "promotions": "Promotions",
           "kinds": "Kinds of shows",
           "horizon_days": "Days ahead",
+          "viewing_country": "Viewing country",
           "api_key": "TheSportsDB premium API key (optional)"
         },
         "data_description": {
           "promotions": "One calendar and a set of sensors per promotion.",
           "kinds": "Weekly TV (Raw, SmackDown, NXT, Dynamite…), tour shows (\"Day 1\", \"Day 2\"…) and major events (premium live events, pay-per-views, specials). The kind is guessed from the show name.",
           "horizon_days": "60 and 90 days need a premium key.",
+          "viewing_country": "Choose where you watch to get local TV and streaming listings, or leave this Off.",
           "api_key": "Leave empty to use the free key. A key from a TheSportsDB subscription allows faster reading and up to 90 days ahead."
         }
       },
@@ -52,6 +54,8 @@
           "kinds": "Kinds of shows",
           "horizon_days": "Days ahead",
           "show_results": "Show results (spoilers)",
+          "viewing_country": "Viewing country",
+          "arena_listings": "Add arena times and ticket links",
           "hidden_series": "Hide these series",
           "near_refresh_hours": "Refresh the next days every",
           "far_refresh_hours": "Refresh later days every",
@@ -60,6 +64,8 @@
         },
         "data_description": {
           "show_results": "Off by default. TheSportsDB fills in results of taped shows before they air, so turning this on can spoil shows that have not aired yet. When off, results are never stored, and a card that seems to contain results is hidden.",
+          "viewing_country": "Adds viewing guides and matching broadcast listings. United States also uses TVmaze for supported weekly episodes.",
+          "arena_listings": "Adds matching organizer times and ticket links to the card's Attending in person section.",
           "hidden_series": "Names of weekly series to leave out, as TheSportsDB writes them before the number, for example \"Main Event\" or \"EVOLVE\".",
           "near_refresh_hours": "Yesterday to the day after tomorrow, where times and cards change most.",
           "far_refresh_hours": "The rest of the window.",
@@ -74,6 +80,15 @@
     }
   },
   "selector": {
+    "viewing_country": {
+      "options": {
+        "off": "Off",
+        "US": "United States",
+        "CA": "Canada",
+        "GB": "United Kingdom",
+        "AU": "Australia"
+      }
+    },
     "kinds": {
       "options": {
         "weekly": "Weekly TV shows",
@@ -99,6 +114,7 @@
     "sensor": {
       "next_show": { "name": "Next show" },
       "next_show_start": { "name": "Next show start" },
+      "next_broadcast": { "name": "Next broadcast" },
       "upcoming_shows": {
         "name": "Upcoming shows",
         "unit_of_measurement": "shows"
@@ -120,6 +136,13 @@
     "not_followed": { "message": "These promotions are not followed: {promotions}. Add them in the integration options." }
   },
   "services": {
+    "get_wrestler": {
+      "name": "Get wrestler",
+      "description": "Looks up an exact ring name or unambiguous alias, with a credited photo when available.",
+      "fields": {
+        "name": { "name": "Ring name", "description": "The wrestler's ring name or exact alias." }
+      }
+    },
     "get_shows": {
       "name": "Get shows",
       "description": "Returns the upcoming shows kept by the integration (no request to TheSportsDB). Results are only included when they are turned on in the options.",

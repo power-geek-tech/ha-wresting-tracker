@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Add optional regional viewing guides, U.S. broadcast times from TVmaze, and matching arena and ticket listings from SmackDownOnYou.
+- Put scheduled airtimes and viewing links on the main card. Tap **Attending in person** for the arena, event time and tickets.
+- Use TheSportsDB TV listings to supplement channels and episode airtimes in the selected market.
+- Open wrestler profiles from announced matches, with aliases, debut years and credited Commons portraits when available.
+- Expose a Next broadcast timestamp for automations and a card-change event for match notifications.
+
 ## 0.4.2
 
 - Renamed the integration and dashboard card to **Wrestling Tracker**. Existing installs keep their entity IDs, service names and dashboard configuration.

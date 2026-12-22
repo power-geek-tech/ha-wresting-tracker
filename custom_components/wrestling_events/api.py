@@ -1,8 +1,9 @@
 """Async client for TheSportsDB API v1.
 
-Only one endpoint is used, ``eventsday.php?d=<date>&l=<league id>``: it
-answers every field of an event (card included) with the free key, at most 3
-events per request. ``eventsseason.php`` was evaluated and rejected: with the
+``eventsday.php?d=<date>&l=<league id>`` answers every field of an event
+(card included) with the free key, at most 3 events per request.
+``lookuptv.php?id=<event id>`` adds TV listings when enabled.
+``eventsseason.php`` was evaluated and rejected: with the
 free key it answers only the first 15 events of the year, without the card
 (``strDescriptionEN`` is missing from its records).
 
@@ -115,7 +116,13 @@ class SportsDbClient:
             "eventsday.php", {"d": day.isoformat(), "l": str(league_id)}
         )
 
-    async def _async_request(self, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
+    async def async_tv_listings(self, event_id: str) -> list[dict[str, Any]]:
+        """Return event-specific channels using the same shared request budget."""
+        return await self._async_request("lookuptv.php", {"id": event_id}, "tvevent")
+
+    async def _async_request(
+        self, path: str, params: dict[str, str], field: str = "events"
+    ) -> list[dict[str, Any]]:
         async with self._lock:
             if self.paused_for > 0:
                 raise SportsDbRateLimitError(
@@ -156,13 +163,13 @@ class SportsDbClient:
                 data = json.loads(body)
             except ValueError:
                 raise SportsDbResponseError(f"{label}: the answer is not JSON") from None
-            if not isinstance(data, dict) or "events" not in data:
-                raise SportsDbResponseError(f"{label}: the answer has no events field")
-            events = data["events"]
+            if not isinstance(data, dict) or field not in data:
+                raise SportsDbResponseError(f"{label}: the answer has no {field} field")
+            events = data[field]
             if events is None:
                 return []
             if not isinstance(events, list):
-                raise SportsDbResponseError(f"{label}: events is not a list")
+                raise SportsDbResponseError(f"{label}: {field} is not a list")
             return [event for event in events if isinstance(event, dict)]
 
     def resume(self) -> None:

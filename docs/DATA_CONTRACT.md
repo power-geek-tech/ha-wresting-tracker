@@ -93,6 +93,16 @@ never an empty string and never a guess.
 | `show_accent`         | RGB hex/null    | accent color for a branded show |
 | `start`               | ISO UTC/null    | `null` when the time is not announced |
 | `start_local`         | ISO/null        | `start` in Home Assistant's time zone |
+| `broadcast_start`     | ISO UTC/null    | separately sourced episode airtime from TVmaze or TheSportsDB TV listings |
+| `broadcast_start_local` | ISO/null      | `broadcast_start` in Home Assistant's time zone |
+| `broadcast_source`    | URL/null        | TVmaze episode page or TheSportsDB event page for attribution and verification |
+| `broadcast_country`   | string/null     | viewing country for the published airtime or channels |
+| `broadcast_channels`  | list of strings | event-specific TheSportsDB channels for the selected market |
+| `watch_country`, `watch_provider`, `watch_url` | strings/null | selected market, regular viewing provider or guide label, and viewing link |
+| `watch_schedule`      | string/null     | published regular slot, such as Raw's usual Monday time. Display guidance only. |
+| `venue_time`          | string/null     | organizer's time label as supplied by SmackDownOnYou, in the organizer's wording |
+| `venue_source`, `ticket_url` | URLs/null | organizer listing and ticket page, when available |
+| `venue_status`        | string/null     | reported arena change, such as `cancelled`, `postponed` or `rescheduled` |
 | `end_estimated`       | ISO UTC/null    | start + 2 h (weekly), 3 h (tour), 4 h (special) |
 | `date`                | `YYYY-MM-DD`    | the day in HA's time zone (the venue day when untimed) |
 | `venue_date`          | `YYYY-MM-DD`    | the day at the venue |
@@ -111,6 +121,7 @@ never an empty string and never a guess.
 | `postponed`           | bool            | |
 | `card_available`      | bool            | a card is announced and shown |
 | `card_hidden_spoiler` | bool            | a card exists but looks like it contains results, so it is hidden |
+| `card_contains_results` | bool          | card text matched the spoiler heuristic, even if results are enabled |
 | `card`                | string/null     | the raw card text, one line per line |
 | `matches`             | list            | `{title, participants, text}` per "A vs. B" line; `title` may be `null` |
 | `match_count`         | int             | `len(matches)` |
@@ -216,6 +227,21 @@ before ever showing them.
   with venue or an explicit event reference when needed. Retain source and image
   credits. Publish a winner only when the source explicitly reports the outcome
   and the user has enabled spoilers.
+
+The `wrestling_events_card_changed` Home Assistant event is emitted when TheSportsDB changes
+the parsed match list for a previously tracked, upcoming show. It includes `show_id`,
+`promotion`, `show_name`, `added_matches`, `removed_matches` and `source`. The event skips
+cards flagged by the spoiler heuristic, reordering alone, and updates that blank the match list.
+
+## Wrestler profiles
+
+Call `wrestling_events.get_wrestler` with `name` and request a response. The
+action looks up an exact ring name or unambiguous exact alias in the
+[Open Wrestling Database](https://github.com/ericrosenberg1/OWDB#api). A response
+with `status: ok` has `name`, `aliases`, `debut_year`, `source` and `portrait`.
+Render a portrait alongside its `title`, `author`, `source`, `license` and `license_url`.
+The action returns `not_found` for unmatched or ambiguous names and `unavailable` when the
+directory can't be loaded. Profiles aren't stored in sensor attributes and omit biographies and outcomes.
 
 ## Stability
 

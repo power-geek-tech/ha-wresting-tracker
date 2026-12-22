@@ -52,6 +52,7 @@ from .const import (
     DEFAULT_PROMOTIONS,
     DOMAIN,
     EMPTY_ANSWERS_BEFORE_REMOVAL,
+    EVENT_CARD_CHANGED,
     FREE_DAY_EVENT_LIMIT,
     KEEP_DAYS,
     MIN_FAR_REFRESH_HOURS,
@@ -67,8 +68,9 @@ from .const import (
     STORAGE_VERSION,
     TICK,
 )
-from .models import Filters, Show, normalize_event
+from .models import Filters, Show, looks_like_results, normalize_event, parse_card
 from .promotions import promotion_by_key
+from .viewing import ViewingSchedules
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -122,6 +124,7 @@ class WrestlingEventsCoordinator(DataUpdateCoordinator[WrestlingData]):
         hass: HomeAssistant,
         entry: WrestlingConfigEntry,
         client: SportsDbClient,
+        viewing: ViewingSchedules | None = None,
     ) -> None:
         """Init the coordinator."""
         super().__init__(
@@ -133,6 +136,7 @@ class WrestlingEventsCoordinator(DataUpdateCoordinator[WrestlingData]):
             always_update=True,
         )
         self.client = client
+        self.viewing = viewing
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
@@ -318,8 +322,40 @@ class WrestlingEventsCoordinator(DataUpdateCoordinator[WrestlingData]):
             self._shows.pop(sid, None)
         for show in answered:
             self._shows[show.id] = show
+            previous = kept.get(show.id)
+            if previous and previous.card != show.card:
+                self._notify_card_change(previous, show, now)
         self._coverage[job.key] = now
         return changed
+
+    @callback
+    def _notify_card_change(self, previous: Show, show: Show, now: datetime) -> None:
+        """Emit changes to identifiable pre-show matches for followed shows."""
+        if (
+            show.postponed
+            or show.local_date < dt_util.as_local(now).date()
+            or (show.start and show.start <= now)
+            or not self.filters.accepts(show)
+            or looks_like_results(previous.card)
+            or looks_like_results(show.card)
+        ):
+            return
+        before = {match.text.casefold(): match.text for match in parse_card(previous.card).matches}
+        after = {match.text.casefold(): match.text for match in parse_card(show.card).matches}
+        # Providers can temporarily blank out a card. A nonempty match list
+        # is required before treating an absence as a change.
+        if after and before.keys() != after.keys():
+            self.hass.bus.async_fire(
+                EVENT_CARD_CHANGED,
+                {
+                    "show_id": show.id,
+                    "promotion": show.promotion,
+                    "show_name": show.name,
+                    "added_matches": [text for key, text in after.items() if key not in before],
+                    "removed_matches": [text for key, text in before.items() if key not in after],
+                    "source": show.url,
+                },
+            )
 
     async def async_run_due(self, max_jobs: int | None = None) -> int:
         """Run the due jobs one after the other. Returns how many ran."""
@@ -371,6 +407,14 @@ class WrestlingEventsCoordinator(DataUpdateCoordinator[WrestlingData]):
         while True:
             try:
                 await self.async_run_due()
+                if (
+                    self.viewing
+                    and not self._auth_failed
+                    and await self.viewing.async_refresh_tv(
+                        self.client, tuple(self._shows.values()), dt_util.utcnow()
+                    )
+                ):
+                    self._publish()
             except Exception:
                 _LOGGER.exception("Unexpected error while reading TheSportsDB")
             self._wake.clear()
@@ -379,6 +423,14 @@ class WrestlingEventsCoordinator(DataUpdateCoordinator[WrestlingData]):
                     await self._wake.wait()
             except TimeoutError:
                 pass
+
+    async def async_refresh_viewing_forever(self) -> None:
+        """Update secondary listings without delaying the main schedule."""
+        assert self.viewing is not None
+        while True:
+            await self.viewing.async_refresh(self.promotions, dt_util.utcnow(), self.horizon_days)
+            self._publish()
+            await asyncio.sleep(3 * 60 * 60)
 
     @callback
     def async_request_scan(self, near_only: bool = True) -> None:
@@ -422,8 +474,11 @@ class WrestlingEventsCoordinator(DataUpdateCoordinator[WrestlingData]):
     @callback
     def _publish(self) -> None:
         now = dt_util.utcnow()
+        shows = self._shows.values()
+        if self.viewing:
+            shows = self.viewing.enrich_shows(shows, now)
         self.async_set_updated_data(
-            WrestlingData(shows=tuple(self._shows.values()), status=self._compute_status(now))
+            WrestlingData(shows=tuple(shows), status=self._compute_status(now))
         )
 
     @callback

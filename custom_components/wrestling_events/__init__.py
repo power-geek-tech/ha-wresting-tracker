@@ -13,10 +13,19 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
 from .api import SportsDbClient
-from .const import CONF_API_KEY, CONF_REQUEST_INTERVAL, CONFIG_ENTRY_MINOR_VERSION, DOMAIN, NAME
+from .const import (
+    CONF_API_KEY,
+    CONF_ARENA_LISTINGS,
+    CONF_REQUEST_INTERVAL,
+    CONF_VIEWING_COUNTRY,
+    CONFIG_ENTRY_MINOR_VERSION,
+    DOMAIN,
+    NAME,
+)
 from .coordinator import WrestlingConfigEntry, WrestlingEventsCoordinator
 from .frontend import async_add_card, async_register_static, async_remove_card
 from .services import async_setup_services
+from .viewing import ViewingSchedules
 
 PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.IMAGE, Platform.SENSOR]
 
@@ -33,12 +42,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: WrestlingConfigEntry) -> bool:
     """Set up Wrestling Tracker from a config entry."""
     options = {**entry.data, **entry.options}
+    session = async_get_clientsession(hass)
     client = SportsDbClient(
-        async_get_clientsession(hass),
+        session,
         options.get(CONF_API_KEY) or None,
         request_interval=options.get(CONF_REQUEST_INTERVAL),
     )
-    coordinator = WrestlingEventsCoordinator(hass, entry, client)
+    country = options.get(CONF_VIEWING_COUNTRY, "off")
+    arenas = options.get(CONF_ARENA_LISTINGS, False)
+    viewing = ViewingSchedules(session, country, arenas) if country != "off" or arenas else None
+    coordinator = WrestlingEventsCoordinator(hass, entry, client, viewing)
     # Only the cache is read here: setup never waits on TheSportsDB, so a slow
     # or rate-limited API cannot block Home Assistant's startup.
     await coordinator.async_load()
@@ -51,6 +64,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: WrestlingConfigEntry) ->
     entry.async_create_background_task(
         hass, coordinator.async_scan_forever(), f"{DOMAIN} scan {entry.entry_id}"
     )
+    if viewing:
+        entry.async_create_background_task(
+            hass, coordinator.async_refresh_viewing_forever(), f"{DOMAIN} viewing {entry.entry_id}"
+        )
     return True
 
 

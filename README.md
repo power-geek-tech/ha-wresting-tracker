@@ -9,8 +9,9 @@ A Home Assistant custom integration that tracks **upcoming professional wrestlin
 promotions. You get a calendar and sensors for each promotion, the announced match cards, and
 spoiler protection that is on by default.
 
-The data comes from [TheSportsDB](https://www.thesportsdb.com), a free, community-maintained
-sports database. **No account or API key is needed.** A premium TheSportsDB key is optional.
+The main schedule and match cards come from [TheSportsDB](https://www.thesportsdb.com), a free,
+community-maintained sports database. Optional viewing guides, broadcast times and arena listings
+add detail to tracked shows. **No account or API key is needed.** A premium TheSportsDB key is optional.
 
 > Community project, not affiliated with or endorsed by TheSportsDB, Home Assistant, WWE or any
 > other promotion.
@@ -53,7 +54,7 @@ hard-coded IDs are documented in [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md).
 The integration comes with a dashboard card. Installing the integration installs the card, so
 there is no separate download or dashboard resource to add.
 
-![The Wrestling Tracker card: four shows with show logos (Raw, NXT, Dynamite) and promotion badges, day and bell time, countdown, venue and announced matches](docs/assets/card.webp)
+![An earlier Wrestling Tracker dashboard with show logos, promotion badges and announced matches](docs/assets/card.webp)
 
 *Real data from 2026-12-20. Upcoming WWE TV episodes had no start time or artwork on TheSportsDB yet.*
 
@@ -88,10 +89,10 @@ tap_action: source    # optional: tapping a show opens it on TheSportsDB
 ```
 
 Each tile uses the show's accent color when available and displays the show logo
-with a small promotion badge next to the promotion name. It also shows the day
-and bell time in your Home Assistant time zone (or
-"TIME TBA"), a countdown ("Bell in 2 days"), the venue and city, and the announced matches. When
-there are no matches it shows the announcement text instead. Shows without a logo of their own keep the promotion logo.
+with a small promotion badge next to the promotion name. The main tile shows the broadcast day and
+time in your dashboard's time zone, viewing links and announced matches. Open **Attending in person**
+for the venue, arena time and ticket link. Tap a wrestler's name for a profile with aliases, debut
+year and a credited portrait when available. Shows without a logo of their own keep the promotion logo.
 Event artwork, when TheSportsDB has
 some, shows as a faded background and a thumbnail. Major events get a gold tag.
 
@@ -182,6 +183,7 @@ Setup asks for:
 | Promotions     | WWE     | Each one gets a calendar and a set of sensors |
 | Kinds of shows | all     | **Weekly TV** (Raw, SmackDown, NXT, Dynamite…), **tour shows** ("Day 1", "Day 2"…), **major events and specials** (premium live events, pay-per-views) |
 | Days ahead     | 30      | 7, 14, 21 or 30 with the free key; 60 or 90 with a premium key |
+| Viewing country | off    | U.S., Canada, U.K. or Australia for regional TV and streaming listings |
 | API key        | empty   | Optional TheSportsDB premium key |
 
 Setup makes one real request to check the connection and the key.
@@ -191,6 +193,8 @@ Setup makes one real request to check the connection and the key.
 | Option                   | Default | Notes |
 | ------------------------ | ------- | ----- |
 | Show results (spoilers)  | off     | See [Spoilers](#spoilers) |
+| Viewing country          | off     | Viewing guides and event-specific TV listings for the U.S., Canada, U.K. or Australia. U.S. also enables TVmaze airtimes for supported episodes. |
+| Add arena times and ticket links | off | Match fresh organizer listings from SmackDownOnYou to tracked shows. |
 | Hide these series        | none    | e.g. `Main Event`, `EVOLVE`. Matched against the name before `#` |
 | Refresh the next days every | 3 h  | Yesterday to the day after tomorrow (minimum 1 h) |
 | Refresh later days every | 24 h    | The rest of the window (minimum 6 h) |
@@ -199,6 +203,31 @@ Setup makes one real request to check the connection and the key.
 
 **Reconfigure** (same page, ⋮ menu) changes the API key. If TheSportsDB refuses a premium key
 later, Home Assistant asks you for a new key. Leave the field empty to go back to the free key.
+
+### Broadcasts and arena listings
+
+Choose a **Viewing country** during setup or in the integration options for viewing guides and a **Next broadcast**
+timestamp sensor. Use that sensor for reminders or TV automations. Wrestling Tracker checks
+[TheSportsDB TV listings](https://api.thesportsdb.com/documentation) for nearby events and uses a
+single dated airtime in the selected market when published. For U.S. viewers it also checks
+[TVmaze](https://www.tvmaze.com/api) for dated Raw, SmackDown, NXT, Dynamite, Collision and iMPACT!
+episodes. An episode-specific TVmaze airtime takes precedence when available. TVmaze data is credited
+and shared under CC BY-SA. Raw's usual 8 p.m. ET slot appears as guidance when an episode airtime is
+unknown. Regular slots don't trigger automations.
+
+Enable **Add arena times and ticket links** for organizer listings from the
+[SmackDownOnYou API](https://smackdownonyou.com/api). A matching arena listing supplies the
+organizer's time label, source and ticket link when published. The label keeps the organizer's
+local wording. TV lookups share the existing TheSportsDB rate limit. Calendars and event-start
+sensors use the original event start, and events with no event start stay all-day.
+
+### Wrestler profiles
+
+Select a name in an announced match to look it up in the
+[Open Wrestling Database](https://github.com/ericrosenberg1/OWDB#api). The integration loads the
+directory on first use and matches exact ring names or unambiguous aliases. Where the directory
+links to Wikimedia content, the card displays a portrait only when Commons supplies an eligible
+license and attribution. The profile links back to the directory and original photo.
 
 ## How the data is read
 
@@ -258,28 +287,24 @@ There are **no live results or match tracking**: TheSportsDB has no live data fo
 
 ## Examples
 
-Notification when a WWE card is announced or changes:
+Notification when TheSportsDB adds matches to a previously tracked WWE show:
 
 ```yaml
 automation:
   - alias: "WWE card announced"
     triggers:
-      - trigger: state
-        entity_id: sensor.wrestling_tracker_wwe_next_show
-        attribute: show
+      - trigger: event
+        event_type: wrestling_events_card_changed
+        event_data:
+          promotion: wwe
     conditions:
       - condition: template
-        value_template: "{{ (trigger.to_state.attributes.show or {}).match_count | default(0) > 0 }}"
+        value_template: "{{ trigger.event.data.added_matches | length > 0 }}"
     actions:
       - action: notify.notify
         data:
-          title: "{{ trigger.to_state.state }}"
-          message: >
-            {% set s = trigger.to_state.attributes.show %}
-            {{ s.date }}{{ ' ' ~ as_datetime(s.start_local).strftime('%H:%M') if s.time_confirmed else ' (time TBA)' }}
-            at {{ s.location or 'venue TBA' }}:
-            {% for m in s.matches %}
-            - {{ m.text }}{% endfor %}
+          title: "{{ trigger.event.data.show_name }}"
+          message: "{{ trigger.event.data.added_matches | join(', ') }}"
 ```
 
 Turn the TV on 10 minutes before any followed show (only shows with a known time):
@@ -340,7 +365,8 @@ response_variable: ples
 - **The kind (weekly/tour/special) is guessed from the name.** Numbered shows (`RAW #1753`) are
   weekly. Saturday Night's Main Event is treated as special.
 - **Free key: at most 3 events per day and promotion**, and the first run takes several minutes.
-- **No live results, no streaming or TV channel data.**
+- **No live results.** Viewing guides and confirmed U.S. episode airtimes cover selected shows.
+  Supplemental sources fill in details for tracked shows, so schedule coverage still depends on TheSportsDB.
 - **Show logos exist for a short list of shows.** TheSportsDB only has one logo per promotion, so
   show logos come from Wikimedia Commons, for: WWE Raw, SmackDown, NXT, Main Event and
   WrestleMania; AEW Dynamite; TNA iMPACT!. Others (AEW Collision, ROH, NJPW, Evolve, Saturday

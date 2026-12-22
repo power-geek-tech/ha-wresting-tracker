@@ -24,6 +24,7 @@ from custom_components.wrestling_events.const import (
     CONF_PROMOTIONS,
     CONF_REQUEST_INTERVAL,
     CONF_SHOW_RESULTS,
+    CONF_VIEWING_COUNTRY,
     DOMAIN,
 )
 
@@ -50,11 +51,16 @@ async def _start(hass: HomeAssistant):
     return result
 
 
-async def test_user_flow_free_key(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+@pytest.mark.parametrize("country", [None, "CA"])
+async def test_user_flow_free_key(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, country: str | None
+) -> None:
     """Free key: one validation request, then the entry."""
     aioclient_mock.get(FREE, json={"events": None})
     result = await _start(hass)
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert CONF_VIEWING_COUNTRY in result["data_schema"].schema
+    user_input = USER_INPUT if country is None else {**USER_INPUT, CONF_VIEWING_COUNTRY: country}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {CONF_API_KEY: ""}
     assert result["options"] == {
@@ -62,6 +68,7 @@ async def test_user_flow_free_key(hass: HomeAssistant, aioclient_mock: AiohttpCl
         CONF_KINDS: ["weekly", "special"],
         CONF_HORIZON_DAYS: 14,
         CONF_SHOW_RESULTS: False,
+        CONF_VIEWING_COUNTRY: country or "off",
     }
     assert aioclient_mock.call_count == 1
 

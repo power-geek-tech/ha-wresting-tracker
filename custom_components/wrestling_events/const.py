@@ -25,6 +25,8 @@ CONF_NEAR_REFRESH_HOURS: Final = "near_refresh_hours"
 CONF_FAR_REFRESH_HOURS: Final = "far_refresh_hours"
 CONF_REQUEST_INTERVAL: Final = "request_interval"
 CONF_MAX_LISTED: Final = "max_listed"
+CONF_VIEWING_COUNTRY: Final = "viewing_country"
+CONF_ARENA_LISTINGS: Final = "arena_listings"
 
 KIND_WEEKLY: Final = "weekly"
 KIND_TOUR: Final = "tour"
@@ -77,7 +79,9 @@ DURATION_HOURS: Final = {KIND_WEEKLY: 2, KIND_TOUR: 3, KIND_SPECIAL: 4}
 STORAGE_VERSION: Final = 1
 
 SERVICE_GET_SHOWS: Final = "get_shows"
+SERVICE_GET_WRESTLER: Final = "get_wrestler"
 SERVICE_REFRESH: Final = "refresh"
+EVENT_CARD_CHANGED: Final = "wrestling_events_card_changed"
 
 STATUS_LOADING: Final = "loading"
 STATUS_OK: Final = "ok"

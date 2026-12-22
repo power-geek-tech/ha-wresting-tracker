@@ -217,6 +217,18 @@ class Show:
     # Only filled when the user enabled results (spoilers).
     result: str | None = None
     video: str | None = None
+    watch_country: str | None = None
+    watch_provider: str | None = None
+    watch_url: str | None = None
+    watch_schedule: str | None = None
+    broadcast_start: datetime | None = None
+    broadcast_source: str | None = None
+    broadcast_country: str | None = None
+    broadcast_channels: list[str] = field(default_factory=list)
+    venue_time: str | None = None
+    venue_source: str | None = None
+    venue_status: str | None = None
+    ticket_url: str | None = None
 
     @property
     def logo(self) -> ShowLogo | None:
@@ -285,6 +297,7 @@ class Show:
         """Serialize for the cache."""
         data = asdict(self)
         data["start"] = self.start.isoformat() if self.start else None
+        data["broadcast_start"] = self.broadcast_start.isoformat() if self.broadcast_start else None
         data["date"] = self.date.isoformat()
         data["local_date"] = self.local_date.isoformat()
         return data
@@ -296,6 +309,11 @@ class Show:
             values = dict(data)
             values["start"] = (
                 datetime.fromisoformat(values["start"]) if values.get("start") else None
+            )
+            values["broadcast_start"] = (
+                datetime.fromisoformat(values["broadcast_start"])
+                if values.get("broadcast_start")
+                else None
             )
             values["date"] = date.fromisoformat(values["date"])
             values["local_date"] = date.fromisoformat(values["local_date"])
@@ -404,19 +422,34 @@ def sort_key(show: Show, tz: tzinfo) -> tuple[date, int, float, str]:
 
 
 def upcoming(
-    shows: list[Show], *, now: datetime, tz: tzinfo, filters: Filters, days: int | None = None
+    shows: list[Show],
+    *,
+    now: datetime,
+    tz: tzinfo,
+    filters: Filters,
+    days: int | None = None,
+    include_broadcast: bool = False,
 ) -> list[Show]:
     """The shows still to come (or on now), soonest first."""
     today = now.astimezone(tz).date()
     last = today + timedelta(days=days) if days is not None else None
+
+    def key(show: Show) -> tuple[date, int, float, str]:
+        if include_broadcast and (start := show.broadcast_start):
+            return start.astimezone(tz).date(), 0, start.timestamp(), show.name
+        return sort_key(show, tz)
+
     result = [
         show
         for show in shows
         if filters.accepts(show)
-        and show.is_upcoming(now, tz)
-        and (last is None or show.day(tz) <= last)
+        and (
+            show.is_upcoming(now, tz)
+            or (include_broadcast and show.broadcast_start and show.broadcast_start > now)
+        )
+        and (last is None or key(show)[0] <= last)
     ]
-    result.sort(key=lambda show: sort_key(show, tz))
+    result.sort(key=key)
     return result
 
 
@@ -434,7 +467,8 @@ def show_payload(
     """
     promotion = promotion_by_key(show.promotion)
     logo = show.logo
-    hidden = not show_results and looks_like_results(show.card)
+    card_contains_results = looks_like_results(show.card)
+    hidden = not show_results and card_contains_results
     card_text = None if hidden or not show.card else show.card
     payload: dict[str, Any] = {
         "id": show.id,
@@ -447,6 +481,21 @@ def show_payload(
         "show_accent": logo.accent if logo else None,
         "start": show.start.isoformat() if show.start else None,
         "start_local": show.start.astimezone(tz).isoformat() if show.start else None,
+        "watch_country": show.watch_country,
+        "watch_provider": show.watch_provider,
+        "watch_url": show.watch_url,
+        "watch_schedule": show.watch_schedule,
+        "broadcast_start": show.broadcast_start.isoformat() if show.broadcast_start else None,
+        "broadcast_start_local": (
+            show.broadcast_start.astimezone(tz).isoformat() if show.broadcast_start else None
+        ),
+        "broadcast_source": show.broadcast_source,
+        "broadcast_country": show.broadcast_country,
+        "broadcast_channels": show.broadcast_channels,
+        "venue_time": show.venue_time,
+        "venue_source": show.venue_source,
+        "venue_status": show.venue_status,
+        "ticket_url": show.ticket_url,
         "end_estimated": show.end.isoformat() if show.end else None,
         "date": show.day(tz).isoformat(),
         "venue_date": show.local_date.isoformat(),
@@ -469,6 +518,7 @@ def show_payload(
         "postponed": show.postponed,
         "card_available": bool(show.card) and not hidden,
         "card_hidden_spoiler": hidden,
+        "card_contains_results": card_contains_results,
     }
     if include_card:
         card = parse_card(card_text or "")
@@ -483,7 +533,7 @@ def show_payload(
     return payload
 
 
-def calendar_description(show: Show, *, show_results: bool) -> str:
+def calendar_description(show: Show, *, show_results: bool, tz: tzinfo = UTC) -> str:
     """Text of a calendar event: the card (spoiler-safe), the kind, the source."""
     lines: list[str] = []
     hidden = not show_results and looks_like_results(show.card)
@@ -504,5 +554,25 @@ def calendar_description(show: Show, *, show_results: bool) -> str:
         lines.append("End time is an estimate.")
     if show.postponed:
         lines.append("Postponed.")
+    if show.broadcast_start:
+        airtime = show.broadcast_start.astimezone(tz)
+        lines.append(
+            f"Broadcast ({show.broadcast_country}): {airtime:%Y-%m-%d %H:%M %Z} "
+            f"({show.broadcast_source})"
+        )
+    if show.broadcast_channels:
+        lines.append(f"Listed broadcast channels: {', '.join(show.broadcast_channels)}")
+    if show.watch_url:
+        lines.append(
+            f"Viewing guide ({show.watch_country}): {show.watch_provider} — {show.watch_url}"
+        )
+    if show.venue_time or show.ticket_url or show.venue_status:
+        lines.extend(["", "Attending in person"])
+    if show.venue_time:
+        lines.append(f"Arena listing: {show.venue_time} ({show.venue_source})")
+    if show.ticket_url:
+        lines.append(f"Tickets: {show.ticket_url}")
+    if show.venue_status:
+        lines.append(f"Arena status: {show.venue_status} ({show.venue_source})")
     lines.append(f"Source: {show.url}")
     return "\n".join(lines)

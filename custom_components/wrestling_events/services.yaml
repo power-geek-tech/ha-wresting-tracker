@@ -50,3 +50,9 @@ refresh:
       default: false
       selector:
         boolean:
+get_wrestler:
+  fields:
+    name:
+      required: true
+      selector:
+        text:
