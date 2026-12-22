@@ -21,7 +21,6 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-VIEWING_COUNTRIES = ("off", "US", "CA", "GB", "AU")
 _TV_COUNTRIES = {
     "US": {"united states", "usa"},
     "CA": {"canada"},

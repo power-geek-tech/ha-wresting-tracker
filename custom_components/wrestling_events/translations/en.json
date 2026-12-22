@@ -80,15 +80,6 @@
     }
   },
   "selector": {
-    "viewing_country": {
-      "options": {
-        "off": "Off",
-        "US": "United States",
-        "CA": "Canada",
-        "GB": "United Kingdom",
-        "AU": "Australia"
-      }
-    },
     "kinds": {
       "options": {
         "weekly": "Weekly TV shows",

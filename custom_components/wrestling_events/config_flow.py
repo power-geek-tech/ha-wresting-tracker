@@ -66,7 +66,6 @@ from .const import (
     PREMIUM_MIN_REQUEST_INTERVAL,
 )
 from .promotions import PROMOTIONS, promotion_by_key
-from .viewing import VIEWING_COUNTRIES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -89,9 +88,14 @@ _KIND_SELECTOR = SelectSelector(
 )
 _VIEWING_COUNTRY_SELECTOR = SelectSelector(
     SelectSelectorConfig(
-        options=list(VIEWING_COUNTRIES),
+        options=[
+            SelectOptionDict(value="off", label="Off"),
+            SelectOptionDict(value="US", label="United States"),
+            SelectOptionDict(value="CA", label="Canada"),
+            SelectOptionDict(value="GB", label="United Kingdom"),
+            SelectOptionDict(value="AU", label="Australia"),
+        ],
         mode=SelectSelectorMode.DROPDOWN,
-        translation_key="viewing_country",
     )
 )
 _KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
