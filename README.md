@@ -10,7 +10,7 @@ Put WWE, AEW, TNA, NJPW, ROH, and more on your Home Assistant dashboard. Follow 
 
 <!-- ha-marketplace:exclude-start -->
 
-[![Open Wrestling Tracker in Home Assistant to install it](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=power-geek-tech&repository=ha-wresting-tracker&category=integration)
+[![Open Wrestling Tracker in Home Assistant to install it](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=power-geek-tech&repository=ha-wrestling-tracker&category=integration)
 
 Home Assistant 2026.10 or newer · No API key required · [Installation guide](docs/INSTALL.md)
 

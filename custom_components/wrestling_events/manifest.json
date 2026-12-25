@@ -6,10 +6,10 @@
   "config_flow": true,
   "connectivity": ["cloud"],
   "dependencies": ["frontend", "http"],
-  "documentation": "https://github.com/power-geek-tech/ha-wresting-tracker",
+  "documentation": "https://github.com/power-geek-tech/ha-wrestling-tracker",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/power-geek-tech/ha-wresting-tracker/issues",
+  "issue_tracker": "https://github.com/power-geek-tech/ha-wrestling-tracker/issues",
   "requirements": [],
   "single_config_entry": true,
   "version": "0.5.1"

@@ -17,7 +17,7 @@ _LOGGER = logging.getLogger(__name__)
 _OWDB = "https://wrestlingdb.org"
 _COMMONS = "https://commons.wikimedia.org"
 _WIKIDATA = "https://www.wikidata.org"
-_USER_AGENT = "WrestlingTracker/0.5 (https://github.com/power-geek-tech/ha-wresting-tracker)"
+_USER_AGENT = "WrestlingTracker/0.5 (https://github.com/power-geek-tech/ha-wrestling-tracker)"
 _DAY = 86400
 _LICENSE = re.compile(
     r"https://creativecommons\.org/(?:licenses/(?:by|by-sa)/[1-4]\.0|publicdomain/zero/1\.0)"

@@ -623,7 +623,7 @@ if (!customElements.get("wrestling-events-card")) {
     name: "Wrestling Tracker",
     description: "Upcoming WWE Raw, SmackDown, NXT, AEW and other wrestling shows with logos, countdowns and matches.",
     preview: true,
-    documentationURL: "https://github.com/power-geek-tech/ha-wresting-tracker/blob/main/docs/DASHBOARD.md",
+    documentationURL: "https://github.com/power-geek-tech/ha-wrestling-tracker/blob/main/docs/DASHBOARD.md",
   });
   console.info(`%c WRESTLING TRACKER %c ${CARD_VERSION} `, "color:#111;background:#f2c94c;font-weight:700", "color:#f2c94c;background:#111");
 }
