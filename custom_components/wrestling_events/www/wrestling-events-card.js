@@ -10,7 +10,7 @@
  * Served by the integration itself (no separate install). No dependencies.
  */
 
-const CARD_VERSION = "0.5.1";
+const CARD_VERSION = "0.5.2";
 const SCHEMA = 1;
 
 // Accent colours per promotion (tint of the glow and the divider).

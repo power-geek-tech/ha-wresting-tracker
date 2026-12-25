@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- Point documentation, issue tracker and HACS links at the renamed `power-geek-tech/ha-wrestling-tracker` repository. Old links redirect.
+- Fix Home Assistant validation of the viewing-country choices in setup and options.
+
 ## 0.5.1
 
 - Keep postponed shows and venue cancellations visible on the dashboard while removing their old start times from calendars and next-show start sensors.
